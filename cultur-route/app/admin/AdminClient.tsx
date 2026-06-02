@@ -655,7 +655,7 @@ export default function AdminClient({ initialEvents }: { initialEvents: AdminEve
                     {/* Thumbnail */}
                     <div className="shrink-0 w-10 h-10 rounded-lg overflow-hidden border border-gray-100 bg-gray-100 flex items-center justify-center">
                       {event.image_captured
-                        ? <img src={event.image_captured} alt="" className="w-full h-full object-cover" />
+                        ? <img src={event.image_captured} alt="" className="w-full h-full object-cover" loading="lazy" />
                         : <span className="text-gray-300 text-xs">？</span>
                       }
                     </div>

@@ -290,6 +290,7 @@ export default function ItineraryPage() {
   const [mockTourEvents,    setMockTourEvents]    = useState<PlannedEvent[]>([]);
   const [isDesktop,         setIsDesktop]         = useState<boolean | null>(null);
   const [detailEvent,       setDetailEvent]       = useState<PlannedEvent | null>(null);
+  const handleCloseDetail = useCallback(() => setDetailEvent(null), []);
   const reportCardRef    = useRef<HTMLDivElement>(null);
   const postcardRef      = useRef<HTMLDivElement>(null);
   const mapContainerRef  = useRef<HTMLDivElement>(null);
@@ -618,7 +619,7 @@ export default function ItineraryPage() {
       {detailEvent && (
         <EventDetailModal
           event={detailEvent}
-          onClose={() => setDetailEvent(null)}
+          onClose={handleCloseDetail}
         />
       )}
 

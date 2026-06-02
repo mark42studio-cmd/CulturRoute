@@ -28,7 +28,7 @@ function filterUpcoming(events: Event[]): Event[] {
 export default async function Home() {
   const { data: events, error } = await supabase
     .from('events')
-    .select('*')
+    .select('id, title, description, long_description, start_time, end_time, end_date, opening_hours, closing_days, venue_name, address, latitude, longitude, category, time_type, vibe_tags, target_audience, weather_resilience, is_free, image_captured, ticket_url, source_url, affiliate_links, region')
     .eq('is_published', true)
     .order('start_time', { ascending: true });
 

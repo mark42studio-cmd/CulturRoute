@@ -88,6 +88,7 @@ export default function EventDetailModal({ event, onClose }: Props) {
             src={imageUrl!}
             alt={event.title}
             fill
+            sizes="(max-width: 767px) 100vw, 600px"
             className="object-cover"
             onError={() => setImgError(true)}
           />
