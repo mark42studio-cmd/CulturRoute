@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Serif_TC } from "next/font/google";
 import Image from "next/image";
-import "./globals.css";
-import ItinerarySidebar from '@/components/ItinerarySidebar';
-import TourGuide from '@/components/TourGuide';
-import BottomNav from '@/components/BottomNav';
-import PWAInstallModal from '@/components/PWAInstallModal';
+import dynamic from 'next/dynamic';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { Toaster } from 'sonner';
+import "./globals.css";
+import ItinerarySidebar from '@/components/ItinerarySidebar';
+import BottomNav from '@/components/BottomNav';
+
+const TourGuide = dynamic(() => import('@/components/TourGuide'), { ssr: false });
+const PWAInstallModal = dynamic(() => import('@/components/PWAInstallModal'), { ssr: false });
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
