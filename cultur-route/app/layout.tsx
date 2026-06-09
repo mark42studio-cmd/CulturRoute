@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Serif_TC } from "next/font/google";
 import Image from "next/image";
-import dynamic from 'next/dynamic';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { Toaster } from 'sonner';
 import "./globals.css";
 import ItinerarySidebar from '@/components/ItinerarySidebar';
 import BottomNav from '@/components/BottomNav';
-
-const TourGuide = dynamic(() => import('@/components/TourGuide'), { ssr: false });
-const PWAInstallModal = dynamic(() => import('@/components/PWAInstallModal'), { ssr: false });
+import ClientUIWrapper from '@/components/ClientUIWrapper';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -116,8 +113,7 @@ export default function RootLayout({
 
         {/* 🌟 把側邊欄元件放在這裡，children 的上面 */}
         <ItinerarySidebar />
-        <TourGuide />
-        <PWAInstallModal />
+        <ClientUIWrapper />
 
         {children}
 
