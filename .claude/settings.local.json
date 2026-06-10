@@ -57,7 +57,9 @@
       "PowerShell(try { $r = Invoke-WebRequest -Uri \"https://notify-api.line.me\" -UseBasicParsing -TimeoutSec 10; \"STATUS: $\\($r.StatusCode\\)\" } catch { \"ERROR: $_\" })",
       "PowerShell(node -e \"const dns = require\\('dns'\\); dns.lookup\\('notify-api.line.me', \\(e, a\\) => console.log\\(e ? 'DNS_ERROR: ' + e.message : 'DNS_OK: ' + a\\)\\)\")",
       "PowerShell(node -e \"const dns = require\\('dns'\\); dns.lookup\\('google.com', \\(e, a\\) => console.log\\(e ? 'DNS_ERROR: ' + e.message : 'DNS_OK: ' + a\\)\\)\")",
-      "Bash(Select-Object -ExpandProperty FullName)"
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\('kind:', d.get\\('kind'\\)\\); print\\('status:', d.get\\('data',{}\\).get\\('status'\\)\\); print\\('url:', d.get\\('data',{}\\).get\\('url',''\\)[:80]\\); print\\('revalidate:', d.get\\('revalidate'\\)\\); print\\('lastModified:', d.get\\('lastModified'\\)\\)\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\('kind:', d.get\\('kind'\\)\\); print\\('status:', d.get\\('data',{}\\).get\\('status'\\)\\); print\\('url:', d.get\\('data',{}\\).get\\('url',''\\)[:100]\\); print\\('lastModified:', d.get\\('lastModified'\\)\\)\")"
     ]
   }
 }

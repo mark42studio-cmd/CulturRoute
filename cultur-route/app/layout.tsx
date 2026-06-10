@@ -6,7 +6,7 @@ import { Toaster } from 'sonner';
 import "./globals.css";
 import ItinerarySidebar from '@/components/ItinerarySidebar';
 import BottomNav from '@/components/BottomNav';
-import ClientUIWrapper from '@/components/ClientUIWrapper';
+// import ClientUIWrapper from '@/components/ClientUIWrapper'; // [ISOLATION TEST]
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -113,7 +113,7 @@ export default function RootLayout({
 
         {/* 🌟 把側邊欄元件放在這裡，children 的上面 */}
         <ItinerarySidebar />
-        <ClientUIWrapper />
+        {/* <ClientUIWrapper /> */}{/* [ISOLATION TEST] */}
 
         {children}
 
