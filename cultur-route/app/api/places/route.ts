@@ -39,13 +39,13 @@ export async function POST(request: Request) {
 
     const data = await response.json();
 
-    // ── 3. 組合圖片真實網址後回傳 ─────────────────────────────────────────
-    if (data.places) {
-      const placesWithPhotos = data.places.map((place: any) => {
+    // ── 3. 組合後端代理圖片網址後回傳（避免將 Google API Key 暴露給瀏覽器）──
+    if (Array.isArray(data.places)) {
+      const placesWithPhotos = data.places.map((place: { photos?: Array<{ name: string }>; [key: string]: unknown }) => {
         let photoUrl = '';
         if (place.photos && place.photos.length > 0) {
           const photoName = place.photos[0].name;
-          photoUrl = `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=800&key=${apiKey}`;
+          photoUrl = `/api/places/photo?name=${encodeURIComponent(photoName)}`;
         }
         return { ...place, photoUrl };
       });

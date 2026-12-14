@@ -7,6 +7,7 @@ backend/__pycache__/
 .venv/
 venv/
 *.egg-info/
+backend/*.log
 
 # 爬蟲敏感資料（絕對不能進 Git！）
 backend/threads_cookies.json

@@ -6,10 +6,13 @@ run_all_scrapers.py — 一鍵依序執行所有 CulturRoute 爬蟲
   python run_all_scrapers.py --skip 4  # 跳過第 4 項（Apify，需付費 key）
 """
 
+import os
 import subprocess
 import sys
 import time
 from datetime import datetime
+
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 
 SCRAPERS = [
     (1, "官方網站爬蟲（scraper.py）",                    "scraper.py"),
@@ -54,7 +57,7 @@ def main() -> None:
         print(f"\n▶  正在執行第 {num} 項：{label}")
         print(f"   開始時間：{datetime.now().strftime('%H:%M:%S')}")
         t0 = time.time()
-        result = subprocess.run([sys.executable, script], cwd=".", text=True)
+        result = subprocess.run([sys.executable, script], cwd=BACKEND_DIR, text=True)
         elapsed = time.time() - t0
 
         ok = result.returncode == 0

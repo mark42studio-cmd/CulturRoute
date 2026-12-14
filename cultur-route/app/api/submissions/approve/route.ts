@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 const GEMINI_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent'
 
-const VALID_REGIONS = ['市區', '山線', '海線', '南迴', '離島'] as const
+const VALID_REGIONS = ['市區', '海線', '山線', '南迴線', '離島'] as const
 
 function sb() {
   return createClient(
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     try {
       const prompt =
         `你是台灣台東在地地理專家。根據以下活動地點與描述，只輸出 JSON，不加任何說明：\n` +
-        `{"latitude":數字,"longitude":數字,"region":"市區|山線|海線|南迴|離島","cleaned_description":"清洗後乾淨的活動介紹"}\n\n` +
+        `{"latitude":數字,"longitude":數字,"region":"市區|山線|海線|南迴線|離島","cleaned_description":"清洗後乾淨的活動介紹"}\n\n` +
         `地點：${row.location}\n描述：${row.description ?? ''}`
 
       const geminiRes = await fetch(`${GEMINI_URL}?key=${apiKey}`, {

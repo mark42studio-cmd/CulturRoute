@@ -90,14 +90,16 @@ Gemini 呼叫一律使用 `gemini-2.5-flash-lite` 模型，rate limit 時自動 
 | 路由 | 說明 |
 |------|------|
 | `app/page.tsx` | 首頁，透過 `EventBrowser` 元件展示活動列表 |
-| `app/itinerary/page.tsx` | 行程規劃頁，支援多日 Tab、DnD 拖拉排序（`@hello-pangea/dnd`）、Leaflet 地圖 |
-| `app/admin/page.tsx` | 後台管理頁 |
+| `app/itinerary/page.tsx` | 行程規劃頁，支援多日 Tab、DnD 拖拉排序（桌機 `@hello-pangea/dnd` / 手機 `@dnd-kit/*`）、Google Maps |
+| `app/submit-event/page.tsx` | 公開活動投稿頁 |
+| `app/admin/page.tsx` | 後台管理頁（由 `proxy.ts` Basic Auth 保護） |
+| `app/admin/submissions/page.tsx` | 投稿審核管理頁（由 `proxy.ts` Basic Auth 保護） |
 | `app/event/[id]/` | 活動詳情頁 |
-| `app/api/places/route.ts` | Server-side 代理，轉發 Google Places API 請求（避免 Key 外洩） |
+| `app/api/places/route.ts` | Server-side 代理，轉發 Google Places API 請求（圖片透過 `/api/places/photo` 代理，避免 Key 外洩） |
 
 **狀態管理**：`store/useItineraryStore.ts` 用 Zustand 管理加入行程的活動清單（`plannedEvents`）、旅遊日期區間（`tripStartDate/tripEndDate`）。
 
-地圖元件（`ItineraryMap`, `EventMapWrapper`）一律透過 `dynamic(..., { ssr: false })` 載入，避免 SSR 與 Leaflet 的 `window` 衝突。
+地圖元件（`EventsMap`, `ItineraryMap`）以 `dynamic(..., { ssr: false })` 載入，避免 SSR 與瀏覽器 `window` 衝突。
 
 ### 資料庫（Supabase）
 

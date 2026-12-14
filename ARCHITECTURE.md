@@ -1,7 +1,7 @@
 # ARCHITECTURE.md
 # CulturRoute — 系統架構文件
 
-> 最後更新：2026-04-13
+> 最後更新：2026-12-14
 
 ---
 
@@ -38,13 +38,14 @@
                                ▼
 ┌─────────────────────────────────────────────────────────────────────┐
 │                    Next.js 前端（cultur-route/）                      │
-│  App Router + Server Components + Zustand + Leaflet + Tailwind CSS  │
+│  App Router + Server Components + Zustand + Google Maps + Tailwind  │
 │                                                                       │
-│  /               → EventBrowser（活動列表）                           │
-│  /itinerary      → 行程規劃（三種模式，見下方）                        │
+│  /               → EventBrowser（活動列表與地圖）                      │
+│  /itinerary      → 行程規劃（多日 / @dnd-kit / Google Maps）           │
 │  /event/[id]     → 活動詳情頁                                         │
-│  /admin          → 後台管理                                           │
-│  /api/places     → Server-side 代理（Google Places Key 保護）         │
+│  /submit-event   → 公開活動投稿頁                                     │
+│  /admin          → 後台管理（proxy.ts Basic Auth 保護）               │
+│  /api/places     → Server-side 代理（含 /api/places/photo 圖片代理）   │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -93,17 +94,27 @@
 ### 3.1 路由結構
 
 ```
-cultur-route/app/
-├── page.tsx              # 首頁：EventBrowser 活動列表 + 日期篩選器
-├── layout.tsx            # 全域 Layout（字型、Metadata）
-├── itinerary/
-│   └── page.tsx          # 行程規劃主頁
-├── event/
-│   └── [id]/page.tsx     # 活動詳情頁（Server Component 抓資料）
-├── admin/
-│   └── page.tsx          # 後台管理頁
-└── api/
-    └── places/route.ts   # Server-side 代理：Google Places API
+cultur-route/
+├── proxy.ts                # Basic Auth 保護 /admin、/admin/*、/api/submissions/*
+└── app/
+    ├── page.tsx            # 首頁：EventBrowser 活動列表 + 地圖 + 日期篩選器
+    ├── layout.tsx          # 全域 Layout（字型、Metadata）
+    ├── itinerary/
+    │   └── page.tsx        # 行程規劃主頁
+    ├── event/
+    │   └── [id]/page.tsx   # 活動詳情頁（Server Component 抓資料）
+    ├── submit-event/
+    │   └── page.tsx        # 公開活動投稿表單
+    ├── admin/
+    │   ├── page.tsx        # 後台活動管理頁（受 proxy.ts 保護）
+    │   └── submissions/    # 投稿審核管理頁（受 proxy.ts 保護）
+    └── api/
+        ├── places/
+        │   ├── route.ts       # Server-side 代理：Google Places API
+        │   └── photo/route.ts # Server-side 代理：Google Places 圖片串流
+        ├── parse-date/route.ts         # Gemini 自然語言日期解析
+        ├── submissions/approve/route.ts # 審核通過投稿並寫入 events
+        └── telegram-notify/route.ts    # Telegram 通知推送
 ```
 
 ### 3.2 狀態管理（Zustand）
@@ -123,16 +134,15 @@ cultur-route/app/
 | 模式 | 說明 |
 |------|------|
 | **多日 Tab 模式** | 依 `assigned_date` 分組，每日一個 Tab |
-| **DnD 拖拉排序** | 使用 `@hello-pangea/dnd`，同日內自由排序，跨日需切換 Tab |
-| **Leaflet 地圖模式** | 所有行程活動在地圖上標點顯示，元件以 `dynamic(..., { ssr: false })` 載入 |
+| **DnD 拖拉排序** | 桌機版使用 `@hello-pangea/dnd`，手機版使用 `@dnd-kit/*` |
+| **Google 地圖模式** | 使用 `@react-google-maps/api` 與 `@vis.gl/react-google-maps` |
 
 ### 3.4 地圖元件 SSR 保護模式
 
 ```typescript
-// 所有 Leaflet 元件必須這樣載入
-const ItineraryMap = dynamic(() => import('@/components/ItineraryMap'), {
+// 依賴瀏覽器 window 的地圖元件以 dynamic(..., { ssr: false }) 載入
+const EventsMap = dynamic(() => import('@/components/EventsMap'), {
   ssr: false,
-  loading: () => <div>地圖載入中...</div>
 });
 ```
 
