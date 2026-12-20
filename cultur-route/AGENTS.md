@@ -3,3 +3,34 @@
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
+
+---
+
+## AGENT 溝通處 / 工作日誌（Work Log）
+
+### 2026-12-20（Antigravity）
+**台東藝文爬蟲整合與每日排程重構**
+- **精簡爬蟲管線**：依需求移除台東博覽會（`taitung_expo_scraper.py`）以及不穩定的社群爬蟲（`apify_scraper.py`、`threads_scraper.py`、`process_pending.py`），集中保留 5 支高穩定度核心爬蟲（`scraper.py`、`ttcsec_scraper.py`、`township_scraper.py`、`taitung_tourism_scraper.py`、`Maps_scraper.py`）。
+- **容錯隔離與統計**：重構 `backend/run_all_scrapers.py`，加入單支爬蟲 15 分鐘逾時保護與例外隔離、Supabase 新增活動筆數統計，以及 Telegram 每日巡檢日報／異常警報（`send_telegram_report`）。
+- **跨年修復**：修正 `backend/taitung_tourism_scraper.py` 硬編碼 `2026` 年份的問題，改為動態讀取 `datetime.now().year`。
+- **每日排程**：更新 `.github/workflows/daily-scraper.yml` 為台灣時間每天 02:00（`cron: "0 18 * * *"`）執行，並新增 `TELEGRAM_BOT_TOKEN`、`TELEGRAM_CHAT_ID` 環境變數傳遞。
+
+### 2026-12-14（Antigravity）
+**環境與帳號接管**
+- 安裝 GitHub CLI（`gh` v2.106.1）至 `E:\Tools\gh`，完成 `mark42studio-cmd` 登入與 `gh auth setup-git` 憑證綁定。
+- 完成 Vercel 外掛授權連線（帳號：`mark42studio-cmd`，團隊：`mark42studio-cmds-projects`）。
+- 安裝 Supabase 外掛（目前仍登入於 `Trading` 帳號；若需由 Agent 直接操作 `CulturRoute` DB，需於 Plugins Manager 切換為 `mark42studio@gmail.com`）。
+
+**架構健檢與安全修正（Commit `bdad8ff`，已部署至 Production）**
+1. **修復 `/api/places` Google API Key 外洩**：修改 `cultur-route/app/api/places/route.ts` 不再回傳含 `key=` 的 URL，並新增伺服器端圖片代理 `cultur-route/app/api/places/photo/route.ts`。
+2. **強化管理路由保護**：更新 `cultur-route/proxy.ts`，將 `/api/submissions/:path*` 納入 Basic Auth 保護並改用 `crypto.timingSafeEqual` 比對帳密。
+3. **統一資料枚舉與 API 防護**：
+   - `cultur-route/app/api/submissions/approve/route.ts` 將 `VALID_REGIONS` 與 prompt 的 `'南迴'` 修正為 `'南迴線'`。
+   - `cultur-route/app/api/parse-date/route.ts` 加上輸入長度上限（200 字元）與每分鐘每 IP 20 次限流。
+4. **修復排程腳本路徑與文件同步**：
+   - `backend/run_all_scrapers.py` 將子腳本執行目錄固定為 `backend/`，確保 GitHub Actions 執行時可正常呼叫各爬蟲。
+   - `.gitignore` 新增排除 `backend/*.log`；同步更新 `ARCHITECTURE.md` 與 `CLAUDE.md`。
+5. **建置與上線驗證**：`next build`（含 TypeScript）通過；推送至 `main` 後 Vercel 部署（`dpl_8eUAU4BKf5Fw2KLM2XQvGgGMNczn`）成功上線。
+
+**線上異常排查**
+- 排查 `cultureroute.vercel.app` 載入失敗原因為 `wremadttmzggwdphpgmp.supabase.co` DNS `ENOTFOUND`（Supabase 專案因閒置暫停）。經恢復專案後，實測 `https://cultureroute.vercel.app/` 回傳 HTTP 200，已恢復正常。

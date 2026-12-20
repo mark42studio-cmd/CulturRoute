@@ -43,8 +43,9 @@ load_dotenv(find_dotenv(), encoding="utf-8-sig", override=True)
 
 # ── 常數 ──────────────────────────────────────────────────────────────────────
 
+CURRENT_YEAR  = datetime.now().year
 BASE_URL      = "https://tour.taitung.gov.tw"
-CALENDAR_BASE = f"{BASE_URL}/zh-tw/event-calendar/2026"
+CALENDAR_BASE = f"{BASE_URL}/zh-tw/event-calendar/{CURRENT_YEAR}"
 
 # 台東觀光旅遊網活動行事曆在 URL 以 ?month=N 切換月份
 # 若網站改版可在此調整
@@ -54,7 +55,7 @@ MONTH_PARAM   = "month"
 EVENT_PATH_PATTERNS = ["/event", "/activity", "/EventCalendar", "/event-calendar/"]
 
 # 判定為「非活動詳情頁」的路徑（避免抓到列表頁本身）
-EXCLUDE_PATHS = ["/event-calendar/2026"]
+EXCLUDE_PATHS = [f"/event-calendar/{CURRENT_YEAR}"]
 
 
 # ── 輔助函式 ──────────────────────────────────────────────────────────────────

@@ -2,8 +2,8 @@ name: CulturRoute Daily Scraper
 
 on:
   schedule:
-    # 執行時間：台灣時間每週一、四 01:00 (對應 UTC 時間週日、週三 17:00)
-    - cron: "0 17 * * 0,3"
+    # 執行時間：台灣時間每天 02:00 (對應 UTC 時間每天 18:00)
+    - cron: "0 18 * * *"
   workflow_dispatch:
 
 jobs:
@@ -17,6 +17,8 @@ jobs:
       SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
       GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
     steps:
       - name: Checkout repository
