@@ -479,7 +479,7 @@ def run(dry_run: bool = False, limit: int = 0) -> None:
     print(f"\n🚢 [美學館爬蟲] 啟動（{'DRY-RUN 預覽' if dry_run else '正式寫入'}）")
 
     with Stealth().use_sync(sync_playwright()) as p:
-        browser = p.chromium.launch(headless=False)
+        browser = p.chromium.launch(headless=True)
         context = browser.new_context(
             viewport={"width": 1280, "height": 800},
             user_agent=(

@@ -184,7 +184,7 @@ def scrape_and_store(event_urls: list[str], dry_run: bool = False, limit: int = 
     print(f"\n🚀 開始逐頁萃取，共 {len(targets)} 筆活動")
 
     with Stealth().use_sync(sync_playwright()) as p:
-        browser = p.chromium.launch(headless=False)
+        browser = p.chromium.launch(headless=True)
         context = browser.new_context(
             viewport={"width": 1280, "height": 800},
             user_agent=(
@@ -281,7 +281,7 @@ def main():
     # Phase 1：收集所有活動連結
     all_links: list[str] = []
     with Stealth().use_sync(sync_playwright()) as p:
-        browser = p.chromium.launch(headless=False)
+        browser = p.chromium.launch(headless=True)
         context = browser.new_context(
             viewport={"width": 1280, "height": 800},
             user_agent=(

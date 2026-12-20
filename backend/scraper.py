@@ -1014,7 +1014,7 @@ def ai_powered_spider(site_config, dry_run: bool = False, limit: int = 0, max_pa
     print(f"\n🚢 駛入大廳：{site_name} ({base_url})")
 
     with Stealth().use_sync(sync_playwright()) as p:
-        browser = p.chromium.launch(headless=False)
+        browser = p.chromium.launch(headless=True)
 
         context = browser.new_context(
             viewport={'width': 1280, 'height': 800},

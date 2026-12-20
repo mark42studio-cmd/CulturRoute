@@ -127,7 +127,7 @@ def run_single_scraper(script: str) -> tuple[str, float]:
     t0 = time.time()
     try:
         result = subprocess.run(
-            [sys.executable, script],
+            [sys.executable, "-u", script],
             cwd=BACKEND_DIR,
             text=True,
             timeout=SCRAPER_TIMEOUT_SEC,
