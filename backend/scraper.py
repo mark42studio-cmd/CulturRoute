@@ -778,7 +778,7 @@ ticket_url 依以下優先順序填入（三擇一）：
 
     response = call_gemini_with_retry(
         lambda: client.models.generate_content(
-            model='gemini-2.5-flash-lite',
+            model='gemini-3.5-flash-lite',
             contents=api_contents,
         ),
         label="ai_data_cleaner",
@@ -960,7 +960,7 @@ ticket_url 依以下優先順序填入（三擇一）：
 
     resp = call_gemini_with_retry(
         lambda: client.models.generate_content(
-            model="gemini-2.5-flash-lite", contents=api_contents
+            model="gemini-3.5-flash-lite", contents=api_contents
         ),
         label="ai_data_cleaner_v2",
     )

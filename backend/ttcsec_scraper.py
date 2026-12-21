@@ -426,7 +426,7 @@ iso_end_time 的時間基準依以下優先順序：
 
     response = call_gemini_with_retry(
         lambda: client.models.generate_content(
-            model="gemini-2.5-flash-lite",
+            model="gemini-3.5-flash-lite",
             contents=api_contents,
         ),
         label="ttcsec",

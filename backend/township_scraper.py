@@ -748,7 +748,7 @@ def ai_cleaner_v2(
 
     resp = call_gemini_with_retry(
         lambda: gemini_client.models.generate_content(
-            model="gemini-2.5-flash-lite", contents=api_contents
+            model="gemini-3.5-flash-lite", contents=api_contents
         ),
         label="township",
     )
