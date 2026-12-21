@@ -17,6 +17,7 @@ from playwright_stealth import Stealth
 from supabase import create_client, Client
 from venue_whitelist import lookup_venue_coords
 from db_utils import upsert_event
+from gemini_utils import call_gemini_with_retry
 
 # 🌟 關閉煩人的 SSL 憑證黃字警告
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -97,27 +98,16 @@ def generate_embedding(text: str) -> list | None:
     將文字轉為浮點向量。
     失敗時回傳 None，主流程繼續但該筆不做語意去重。
     """
-    max_retries = 3
-    for attempt in range(max_retries):
-        try:
-            result = client.models.embed_content(
-                model="models/gemini-embedding-001",
-                contents=text,
-            )
-            return list(result.embeddings[0].values)
-        except Exception as e:
-            err = str(e)
-            if "429" in err or "RESOURCE_EXHAUSTED" in err:
-                print(f"⏳ Embedding rate limit，等待 60s... ({attempt + 1}/{max_retries})")
-                time.sleep(60)
-            elif any(c in err for c in ("500", "503", "INTERNAL", "UNAVAILABLE")):
-                wait = 5 * (2 ** attempt)  # 5 → 10 → 20 秒
-                print(f"⏳ Embedding 暫時錯誤，{wait}s 後重試... ({attempt + 1}/{max_retries})")
-                time.sleep(wait)
-            else:
-                print(f"⚠️  Embedding 生成失敗（不中斷主流程）：{e}")
-                return None
-    return None
+    result = call_gemini_with_retry(
+        lambda: client.models.embed_content(
+            model="models/gemini-embedding-001",
+            contents=text,
+        ),
+        label="Embedding",
+    )
+    if result is None:
+        return None
+    return list(result.embeddings[0].values)
 
 
 def check_semantic_duplicate(
@@ -782,32 +772,25 @@ ticket_url 依以下優先順序填入（三擇一）：
 """
     
     max_retries = 3 
-    for attempt in range(max_retries):
-        try:
-            api_contents = [prompt]
-            if image_data:
-                api_contents.append(image_data)
-                
-            response = client.models.generate_content(
-                model='gemini-2.5-flash-lite',
-                contents=api_contents
-            )
-            clean_text = response.text.replace("```json", "").replace("```", "").strip()
-            return json.loads(clean_text)
-            
-        except Exception as e:
-            err = str(e)
-            if "429" in err or "RESOURCE_EXHAUSTED" in err:
-                print(f"⏳ 撞到頻率限制！罰站 60 秒... (第 {attempt+1}/{max_retries} 次)")
-                time.sleep(60)
-            elif any(c in err for c in ("500", "503", "INTERNAL", "UNAVAILABLE")):
-                wait = 5 * (2 ** attempt)  # 5 → 10 → 20 秒
-                print(f"⏳ Gemini 暫時錯誤，{wait}s 後重試... (第 {attempt+1}/{max_retries} 次)")
-                time.sleep(wait)
-            else:
-                print(f"🧠 AI 處理出錯: {e}")
-                return None
-    return None
+    api_contents = [prompt]
+    if image_data:
+        api_contents.append(image_data)
+
+    response = call_gemini_with_retry(
+        lambda: client.models.generate_content(
+            model='gemini-2.5-flash-lite',
+            contents=api_contents,
+        ),
+        label="ai_data_cleaner",
+    )
+    if response is None:
+        return None
+    try:
+        clean_text = response.text.replace("```json", "").replace("```", "").strip()
+        return json.loads(clean_text)
+    except Exception as e:
+        print(f"🧠 AI 回傳 JSON 解析出錯: {e}")
+        return None
 
 # ── 新版 15 欄位 AI 清洗器（Phase 3 schema_v2）────────────────────────────────
 def ai_data_cleaner_v2(
@@ -975,27 +958,21 @@ ticket_url 依以下優先順序填入（三擇一）：
     if image_data:
         api_contents.append(image_data)
 
-    for attempt in range(3):
-        try:
-            resp = client.models.generate_content(
-                model="gemini-2.5-flash-lite", contents=api_contents
-            )
-            clean = resp.text.replace("```json", "").replace("```", "").strip()
-            result = json.loads(clean)
-            return result if isinstance(result, list) else [result]
-        except Exception as e:
-            err = str(e)
-            if "429" in err or "RESOURCE_EXHAUSTED" in err:
-                print(f"   ⏳ Gemini rate limit，等待 60s... ({attempt+1}/3)")
-                time.sleep(60)
-            elif any(c in err for c in ("500", "503", "INTERNAL", "UNAVAILABLE")):
-                wait = 5 * (2 ** attempt)  # 5 → 10 → 20 秒
-                print(f"   ⏳ Gemini 暫時錯誤 ({err[:60]})，{wait}s 後重試... ({attempt+1}/3)")
-                time.sleep(wait)
-            else:
-                print(f"   ⚠️  AI 解析失敗：{e}")
-                return None
-    return None
+    resp = call_gemini_with_retry(
+        lambda: client.models.generate_content(
+            model="gemini-2.5-flash-lite", contents=api_contents
+        ),
+        label="ai_data_cleaner_v2",
+    )
+    if resp is None:
+        return None
+    try:
+        clean = resp.text.replace("```json", "").replace("```", "").strip()
+        result = json.loads(clean)
+        return result if isinstance(result, list) else [result]
+    except Exception as e:
+        print(f"   ⚠️  AI 解析失敗：{e}")
+        return None
 
 
 # ==========================================

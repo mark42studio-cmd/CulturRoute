@@ -8,6 +8,15 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## AGENT 溝通處 / 工作日誌（Work Log）
 
+### 2026-12-21（Antigravity）
+**爬蟲 Gemini API 錯誤處理與節流重構**
+- **排查 0 筆入庫與 900s 逾時根因**：實測確認原 `GEMINI_API_KEY` 回傳 `402 RESOURCE_EXHAUSTED`（AI Studio prepay credits depleted），且因舊程式將所有 `RESOURCE_EXHAUSTED` 視為 rate limit 等待 60s × 3 次，導致卡滿 15 分鐘逾時。
+- **新增共用工具 `backend/gemini_utils.py`**：
+  - 遇到 HTTP `401 / 402 / 403`（含 `prepayment credits` / `API_KEY_INVALID` / `PERMISSION_DENIED`）立即 **fail-fast**（exit code 2），不重試。
+  - 僅針對 HTTP `429`（暫時性 rate limit）與 `500 / 503` 退避重試。
+  - 加入每次呼叫間隔至少 4 秒的節流（`GEMINI_MIN_INTERVAL_SEC`，可調），保護 Free Tier RPM 上限。
+- **套用至核心爬蟲**：重構 `backend/scraper.py`、`backend/ttcsec_scraper.py`、`backend/township_scraper.py` 改用 `call_gemini_with_retry`，並維持 `models/gemini-embedding-001` 與原向量維度不變；同步更新 `backend/run_all_scrapers.py`，若偵測到致命錯誤（exit code 2）立即中止後續 AI 爬蟲並透過 Telegram 通知。
+
 ### 2026-12-20（Antigravity）
 **台東藝文爬蟲整合與每日排程重構**
 - **精簡爬蟲管線**：依需求移除台東博覽會（`taitung_expo_scraper.py`）以及不穩定的社群爬蟲（`apify_scraper.py`、`threads_scraper.py`、`process_pending.py`），集中保留 5 支高穩定度核心爬蟲（`scraper.py`、`ttcsec_scraper.py`、`township_scraper.py`、`taitung_tourism_scraper.py`、`Maps_scraper.py`）。

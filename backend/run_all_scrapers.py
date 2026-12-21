@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 
 import requests
 from dotenv import load_dotenv, find_dotenv
+from gemini_utils import GEMINI_FATAL_EXIT_CODE
 
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 SCRAPER_TIMEOUT_SEC = 900  # 單支爬蟲最多執行 15 分鐘
@@ -74,6 +75,7 @@ def send_telegram_report(
     results: list[tuple[int, str, str, float]],
     total_minutes: float,
     new_events_count: int | None,
+    gemini_fatal: bool = False,
 ) -> None:
     """發送每日巡檢結果至 Telegram。"""
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
@@ -96,6 +98,8 @@ def send_telegram_report(
     ]
     if new_events_count is not None:
         lines.append(f"🆕 <b>本次新增活動：</b>{new_events_count} 筆")
+    if gemini_fatal:
+        lines.append("🚨 <b>警告：</b>偵測到 Gemini API 額度或金鑰異常（HTTP 401/402/403），已提早中止 AI 爬蟲。")
 
     lines.append("")
     lines.append("<b>各爬蟲狀態：</b>")
@@ -133,7 +137,11 @@ def run_single_scraper(script: str) -> tuple[str, float]:
             timeout=SCRAPER_TIMEOUT_SEC,
         )
         elapsed = time.time() - t0
-        return ("OK" if result.returncode == 0 else "FAIL"), elapsed
+        if result.returncode == 0:
+            return "OK", elapsed
+        if result.returncode == GEMINI_FATAL_EXIT_CODE:
+            return "FATAL_GEMINI", elapsed
+        return "FAIL", elapsed
     except subprocess.TimeoutExpired:
         return "TIMEOUT", time.time() - t0
     except Exception as e:
@@ -154,10 +162,16 @@ def main() -> None:
 
     results: list[tuple[int, str, str, float]] = []
     total_start = time.time()
+    gemini_fatal_triggered = False
 
     for num, label, script in SCRAPERS:
         if num in skip_set:
             print(f"\n⏭️  [跳過] 第 {num} 項：{label}")
+            results.append((num, label, "SKIP", 0.0))
+            continue
+
+        if gemini_fatal_triggered and num in (1, 2, 3, 4):
+            print(f"\n⏭️  [略過] 第 {num} 項：{label}（因 Gemini API 致命錯誤已提早中止）")
             results.append((num, label, "SKIP", 0.0))
             continue
 
@@ -167,6 +181,10 @@ def main() -> None:
 
         if status == "OK":
             print(f"   ✅ 執行完畢  耗時 {elapsed:.1f}s")
+        elif status == "FATAL_GEMINI":
+            print(f"   🚨 Gemini API 致命錯誤（HTTP 401/402/403），提早中止後續 AI 爬蟲  耗時 {elapsed:.1f}s")
+            gemini_fatal_triggered = True
+            status = "FAIL"
         elif status == "TIMEOUT":
             print(f"   ⏱️ 逾時中止（超過 {SCRAPER_TIMEOUT_SEC}s）  耗時 {elapsed:.1f}s")
         else:
@@ -190,7 +208,12 @@ def main() -> None:
     print(f"{'=' * 60}\n")
 
     if not no_notify:
-        send_telegram_report(results, total_minutes, new_events_count)
+        send_telegram_report(
+            results,
+            total_minutes,
+            new_events_count,
+            gemini_fatal=gemini_fatal_triggered,
+        )
 
     sys.exit(0 if fail_cnt == 0 else 1)
 

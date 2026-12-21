@@ -53,6 +53,7 @@ from supabase import create_client, Client
 from venue_whitelist import lookup_venue_coords
 from scraper import generate_embedding, check_semantic_duplicate
 from db_utils import upsert_event
+from gemini_utils import call_gemini_with_retry
 
 # ── 初始化 ─────────────────────────────────────────────────────────────────────
 
@@ -745,22 +746,21 @@ def ai_cleaner_v2(
     if image_part:
         api_contents.append(image_part)
 
-    for attempt in range(3):
-        try:
-            resp = gemini_client.models.generate_content(
-                model="gemini-2.5-flash-lite", contents=api_contents
-            )
-            clean = resp.text.replace("```json", "").replace("```", "").strip()
-            result = json.loads(clean, strict=False)
-            return result if isinstance(result, list) else [result]
-        except Exception as e:
-            if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
-                print(f"  [WAIT] Gemini rate limit, sleeping 60s ({attempt+1}/3)")
-                time.sleep(60)
-            else:
-                print(f"  [ERR] AI parse failed: {e}")
-                return None
-    return None
+    resp = call_gemini_with_retry(
+        lambda: gemini_client.models.generate_content(
+            model="gemini-2.5-flash-lite", contents=api_contents
+        ),
+        label="township",
+    )
+    if resp is None:
+        return None
+    try:
+        clean = resp.text.replace("```json", "").replace("```", "").strip()
+        result = json.loads(clean, strict=False)
+        return result if isinstance(result, list) else [result]
+    except Exception as e:
+        print(f"  [ERR] AI parse failed: {e}")
+        return None
 
 
 # ── 攔截觀測 Log（dry-run 專用）──────────────────────────────────────────────

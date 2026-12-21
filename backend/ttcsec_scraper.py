@@ -33,6 +33,7 @@ from google.genai import types
 # ── 共用工具匯入 ────────────────────────────────────────────────────────────
 from scraper import normalize_title, supabase
 from db_utils import upsert_event, map_legacy_fields
+from gemini_utils import call_gemini_with_retry
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 load_dotenv(find_dotenv(), encoding="utf-8-sig", override=True)
@@ -419,30 +420,27 @@ iso_end_time 的時間基準依以下優先順序：
 {raw_text[:4000]}
 """
 
-    max_retries = 3
-    for attempt in range(max_retries):
-        try:
-            api_contents = [prompt]
-            if image_data:
-                api_contents.append(image_data)
+    api_contents = [prompt]
+    if image_data:
+        api_contents.append(image_data)
 
-            response = client.models.generate_content(
-                model="gemini-2.5-flash-lite",
-                contents=api_contents,
-            )
-            clean_text = response.text.replace("```json", "").replace("```", "").strip()
-            # strict=False：允許 JSON 字串中含有未跳脫的控制字元（\n \t 等），
-            # 這是 Gemini 偶爾在 long_description 換行時造成的 JSONDecodeError。
-            return json.loads(clean_text, strict=False)
-
-        except Exception as e:
-            if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
-                print(f"⏳ Rate limit，罰站 60 秒... (第 {attempt + 1}/{max_retries} 次)")
-                time.sleep(60)
-            else:
-                print(f"🧠 AI 處理出錯：{e}")
-                return None
-    return None
+    response = call_gemini_with_retry(
+        lambda: client.models.generate_content(
+            model="gemini-2.5-flash-lite",
+            contents=api_contents,
+        ),
+        label="ttcsec",
+    )
+    if response is None:
+        return None
+    try:
+        clean_text = response.text.replace("```json", "").replace("```", "").strip()
+        # strict=False：允許 JSON 字串中含有未跳脫的控制字元（\n \t 等），
+        # 這是 Gemini 偶爾在 long_description 換行時造成的 JSONDecodeError。
+        return json.loads(clean_text, strict=False)
+    except Exception as e:
+        print(f"🧠 AI 回傳 JSON 解析出錯：{e}")
+        return None
 
 
 # ── 從活動頁面擷取最大內容圖片（與主爬蟲相同邏輯）────────────────────────────
