@@ -14,6 +14,8 @@ event_id 公式（新版）：SHA256(source_url + "::" + title + "::" + start_ti
 
 import hashlib
 import re
+import unicodedata
+from difflib import SequenceMatcher
 
 import requests
 from supabase import Client
@@ -65,6 +67,53 @@ def sanitize_timestamp(val) -> str | None:
     if not s or s.lower() in ("none", "null", "未提供", ""):
         return None
     return s if _ISO_RE.match(s) else None
+
+
+def normalize_title(s: str) -> str:
+    """標題正規化：全形轉半形、臺→台、去除標點與空白、統一小寫。"""
+    s = unicodedata.normalize("NFKC", s or "").replace("臺", "台")
+    s = re.sub(r"[^\u4e00-\u9fff\w]", "", s)
+    return s.replace("_", "").lower()
+
+
+def _is_cross_source_duplicate(
+    supabase: Client,
+    title: str,
+    start_time: str,
+    event_id: str | None,
+) -> str | None:
+    """檢查同日是否已有正規化標題相同或高度相似的活動，回傳命中的既有標題。"""
+    norm_new = normalize_title(title)
+    if not norm_new or not start_time or len(start_time) < 10:
+        return None
+    day = start_time[:10]
+    try:
+        rows = (
+            supabase.table("events")
+            .select("event_id, title")
+            .gte("start_time", f"{day}T00:00:00")
+            .lte("start_time", f"{day}T23:59:59")
+            .execute()
+            .data
+            or []
+        )
+    except Exception:
+        return None
+
+    for row in rows:
+        if event_id and row.get("event_id") == event_id:
+            continue
+        existing_title = row.get("title") or ""
+        norm_old = normalize_title(existing_title)
+        if not norm_old:
+            continue
+        if norm_new == norm_old:
+            return existing_title
+        if min(len(norm_new), len(norm_old)) >= 6 and (norm_new in norm_old or norm_old in norm_new):
+            return existing_title
+        if SequenceMatcher(None, norm_new, norm_old).ratio() >= 0.85:
+            return existing_title
+    return None
 
 
 def generate_event_id(source_url: str, title: str, start_time: str = "") -> str:
@@ -245,8 +294,17 @@ def upsert_event(
         if event_id:
             existing  = supabase.table("events").select("id").eq("event_id", event_id).execute()
             is_update = bool(existing.data)
+            if not is_update:
+                dup_title = _is_cross_source_duplicate(supabase, title, start_time, event_id)
+                if dup_title:
+                    print(f"  [DEDUP] 跨站/同日標題相似，略過重複：{title} ≈ {dup_title}")
+                    return "skipped"
             supabase.table("events").upsert(payload, on_conflict="event_id").execute()
         else:
+            dup_title = _is_cross_source_duplicate(supabase, title, start_time, None)
+            if dup_title:
+                print(f"  [DEDUP] 同日標題相似，略過重複：{title} ≈ {dup_title}")
+                return "skipped"
             is_update = False
             supabase.table("events").insert(payload).execute()
 

@@ -153,7 +153,7 @@ def check_semantic_duplicate(
                     return False, matched_title
 
             # ── 豁免 2：標題不同 → AI 萃取盲點（同日不同場次後綴），放行 ────────
-            if new_title and matched_title and new_title != matched_title:
+            if new_title and matched_title and normalize_title(new_title) != normalize_title(matched_title):
                 print(f"🏷️  語意相似但標題不同，同系列不同場次，放行")
                 print(f"   ↳ 新進：{new_title}")
                 print(f"   ↳ 既有：{matched_title}")
@@ -243,7 +243,7 @@ def normalize_title(s: str) -> str:
     例如「筆墨馳想—2026」vs「筆墨馳想-2026」vs「筆墨馳想 2026」，
     純化後皆為「筆墨馳想2026」，能正確比對為同一活動。
     """
-    s = unicodedata.normalize("NFKC", s)          # 全形→半形（Ａ→A、１→1）
+    s = unicodedata.normalize("NFKC", s).replace("臺", "台")          # 全形→半形、臺→台
     s = re.sub(r"[^\u4e00-\u9fff\w]", "", s)      # 只留漢字 + 英數底線
     s = s.replace("_", "").lower()                 # 移除底線、統一小寫
     return s

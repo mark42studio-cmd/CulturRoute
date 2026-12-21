@@ -51,11 +51,11 @@ CALENDAR_BASE = f"{BASE_URL}/zh-tw/event-calendar/{CURRENT_YEAR}"
 # 若網站改版可在此調整
 MONTH_PARAM   = "month"
 
-# 活動詳情連結通常包含 /event/ 或 /activity/ 路徑片段
-EVENT_PATH_PATTERNS = ["/event", "/activity", "/EventCalendar", "/event-calendar/"]
+# 活動詳情連結通常包含 /event-calendar/details/ 或 /event/ / /activity/
+EVENT_PATH_PATTERNS = ["/event-calendar/details/", "/event/", "/activity/", "/EventCalendar/"]
 
 # 判定為「非活動詳情頁」的路徑（避免抓到列表頁本身）
-EXCLUDE_PATHS = [f"/event-calendar/{CURRENT_YEAR}"]
+EXCLUDE_PATHS = [f"/event-calendar/{CURRENT_YEAR}", "/event-calendar/?", "/zh-tw/event-calendar/"]
 
 
 # ── 輔助函式 ──────────────────────────────────────────────────────────────────
