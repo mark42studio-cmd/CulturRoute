@@ -263,7 +263,7 @@ def main():
     )
     parser.add_argument(
         "--month", type=int, default=0,
-        help="只抓指定月份（1–12），預設抓全年",
+        help="只抓指定月份（1–12），預設從當月抓到年底",
     )
     parser.add_argument(
         "--limit", type=int, default=0,
@@ -274,7 +274,8 @@ def main():
     if args.dry_run:
         print("⚠️  [DRY-RUN 模式] 本次不寫入資料庫")
 
-    target_months = [args.month] if args.month else list(range(1, 13))
+    current_month = datetime.now().month
+    target_months = [args.month] if args.month else list(range(current_month, 13))
     print(f"🗓️  目標月份：{target_months}")
     print(f"🔗 入口：{CALENDAR_BASE}")
 
