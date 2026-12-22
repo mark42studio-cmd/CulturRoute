@@ -174,14 +174,48 @@ EXTRACT_IMAGE_JS = """() => {
 
 # ── 核心：逐頁 AI 萃取並寫入 ─────────────────────────────────────────────────
 
+def _get_existing_tourism_urls() -> set[str]:
+    """查詢 Supabase 已收錄的觀光網 source_url，避免每日重爬已知活動。"""
+    try:
+        rows = (
+            supabase.table("events")
+            .select("source_url")
+            .like("source_url", f"{BASE_URL}/%")
+            .execute()
+            .data
+            or []
+        )
+        return {r["source_url"].strip() for r in rows if r.get("source_url")}
+    except Exception as e:
+        print(f"⚠️  無法查詢既有觀光網連結：{e}")
+        return set()
+
+
+def _url_sort_key(url: str) -> int:
+    m = re.search(r"/(\d+)(?:\?|$)", url)
+    return int(m.group(1)) if m else 0
+
+
 def scrape_and_store(event_urls: list[str], dry_run: bool = False, limit: int = 0):
     """
     逐一造訪活動詳情頁，呼叫 AI 萃取後寫入 Supabase。
     """
-    cap = limit if limit > 0 else len(event_urls)
-    targets = event_urls[:cap]
+    existing_urls = _get_existing_tourism_urls()
+    new_urls = [u for u in event_urls if u.strip() not in existing_urls]
+    skipped_cnt = len(event_urls) - len(new_urls)
+    if skipped_cnt:
+        print(f"⏩ 已跳過 {skipped_cnt} 筆資料庫既有的觀光網活動")
 
-    print(f"\n🚀 開始逐頁萃取，共 {len(targets)} 筆活動")
+    # 依活動編號由大到小排序（優先處理最新上架活動），每次上限 25 筆避免逾時
+    new_urls.sort(key=_url_sort_key, reverse=True)
+    cap = limit if limit > 0 else 25
+    targets = new_urls[:cap]
+
+    if not targets:
+        print("✅ 觀光網目前無新增活動需要萃取。")
+        return
+
+    print(f"\n🚀 開始逐頁萃取，共 {len(targets)} 筆新活動")
 
     with Stealth().use_sync(sync_playwright()) as p:
         browser = p.chromium.launch(headless=True)

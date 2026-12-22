@@ -13,6 +13,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - 讀取《到（台東的）時候再說》網站清單（`claude.ai/artifact/Tis2ExbeaPbB5T3AUDawa8`），篩選其中 16 個可穩定存取（HTTP 200）的官方節慶／場館／祭儀網站（含自然醒慢活祭、池上穀倉藝術館、池上秋收稻穗藝術節、臺東聲音藝術節、漂鳥197、臺東最美星空音樂會、Taiwan PASIWALI Festival、臺東藝穗節、臺東慢食節、臺東設計中心、江賢二藝術園區、綠島人權藝術季、月光・海音樂會、海端鄉布農族文化館、蘭嶼文物館、原住民族歲時祭儀），納入 `backend/config/scraping_targets.json` 的 `official_sites`。
 - 透過 `township_scraper.py --probe` 實測各站台，將 JS 動態渲染站台標記為 `parser_type: "playwright"`。
 - 更新 `backend/run_all_scrapers.py` 為 `township_scraper.py` 傳入 `--limit 3`，確保 18 個站台能在 15 分鐘內完成每日巡檢。
+- **修復今日排程報錯（`50929917306`）**：
+  - `backend/taitung_tourism_scraper.py` 改為先比對 Supabase 既有的 `source_url` 直接跳過，並依活動編號由新到舊排序（單次上限 25 筆），徹底解決 900 秒逾時問題。
+  - `backend/scraper.py` 將臺東縣立圖書館網址從失效的 `library.taitung.gov.tw` 更新為 `https://libwww.ccl.ttct.edu.tw/mp.asp?mp=10`。
 
 ### 2026-12-21（Antigravity）
 **爬蟲 Gemini API 錯誤處理、跨年修正與三層去重強化**

@@ -198,8 +198,8 @@ TARGET_SITES = [
     },
     {
         "name": "台東縣立圖書館",
-        "base_url": "https://library.taitung.gov.tw/",
-        "keywords": ['活動', '講座', '推廣', 'news']
+        "base_url": "https://libwww.ccl.ttct.edu.tw/mp.asp?mp=10",
+        "keywords": ['活動', '講座', '推廣', 'news', 'ct.asp']
     }
     # ⚠️ 台東美術館目前防火牆較嚴格，暫時註解掉不抓
     # {
