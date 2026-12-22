@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
-import EventCard, { TypographicPoster } from '@/components/EventCard';
+import EventCard, { EventPoster } from '@/components/EventCard';
 import AddItineraryButton from '@/components/AddItineraryButton';
 import EventDetailModal from '@/components/EventDetailModal';
 import DateRangePicker from '@/components/DateRangePicker';
@@ -13,7 +12,6 @@ import { useItineraryStore } from '@/store/useItineraryStore';
 import type { Event } from '@/types';
 import {
   getDateMismatch,
-  dateOnlyTaipei,
   formatDateZH,
   formatDateMono,
   getEventDateStatus,
@@ -64,7 +62,6 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
   const [viewMode, setViewMode] = useState<'all' | '演出' | '講座' | '展覽' | '工作坊'>('all');
   const [districtFilter, setDistrictFilter] = useState<'all' | 'city' | 'sea' | 'mountain' | 'south' | 'island'>('all');
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
-  const [featuredImgError, setFeaturedImgError] = useState(false);
 
   const TODAY = useMemo(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }), []);
   const weekend = useMemo(() => getNextWeekend(TODAY), [TODAY]);
@@ -169,10 +166,6 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
     );
   }, [currentEvents, TODAY, startDate, endDate]);
 
-  useEffect(() => {
-    setFeaturedImgError(false);
-  }, [featuredEvent?.id]);
-
   const handleStayLonger = (e: React.MouseEvent, event: Event) => {
     e.preventDefault();
     addTripDay();
@@ -233,8 +226,6 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
   const featuredStatus = featuredEvent
     ? getEventDateStatus(featuredEvent, TODAY, startDate, endDate)
     : null;
-  const featuredRawImg = featuredEvent?.image_captured || featuredEvent?.engagement_metrics?.image_captured;
-  const featuredImgUrl = isValidPosterUrl(featuredRawImg) && featuredRawImg ? encodeURI(featuredRawImg) : null;
 
   return (
     <>
@@ -385,24 +376,13 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
               onClick={() => setSelectedEvent(featuredEvent)}
               className="md:col-span-5 relative aspect-[4/3] w-full bg-[#FAF8F4] border border-[rgba(30,29,26,0.10)] overflow-hidden cursor-pointer"
             >
-              {featuredImgUrl && !featuredImgError ? (
-                <Image
-                  src={featuredImgUrl}
-                  alt={featuredEvent.title}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 42vw"
-                  className="object-contain p-2"
-                  onError={() => setFeaturedImgError(true)}
-                />
-              ) : (
-                <TypographicPoster
-                  title={featuredEvent.title}
-                  startDate={featuredStatus.startDate}
-                  endDate={featuredStatus.endDate}
-                  isInvalidDate={featuredStatus.isInvalid}
-                  venueName={featuredEvent.venue_name}
-                />
-              )}
+              <EventPoster
+                event={featuredEvent}
+                startDate={featuredStatus.startDate}
+                endDate={featuredStatus.endDate}
+                isInvalidDate={featuredStatus.isInvalid}
+                paddingClass="p-2"
+              />
             </div>
 
             <div className="md:col-span-7 flex flex-col gap-3">
@@ -458,101 +438,106 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
         </section>
       )}
 
-      {/* ── 三、活動目錄（左目錄 + 右地圖） ── */}
-      <div className="flex flex-col lg:flex-row-reverse gap-8 lg:items-start w-full">
-        {/* 地圖面板 */}
-        <aside className="w-full min-w-0 lg:w-[360px] lg:flex-shrink-0 lg:sticky lg:top-6">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase">
-              場域分布
-            </span>
-            <span className="font-editorial-mono text-[11px] text-[#6E6A63]">
-              {currentEvents.length} 筆
-            </span>
-          </div>
-          <div className="relative w-full max-w-full min-w-0 h-[220px] sm:h-[280px] lg:h-[calc(100vh-8rem)] overflow-hidden border border-[rgba(30,29,26,0.10)] rounded-[2px] bg-[#F2EFE9]">
-            <EventsMapDynamic events={currentEvents} />
-          </div>
-        </aside>
+      {/* ── 三、活動目錄（寬敞主容器：手機單欄、桌機雙欄） ── */}
+      <section className="w-full">
+        <div className="mb-6 pb-3 border-b border-[rgba(30,29,26,0.10)] flex items-baseline justify-between">
+          <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#1E1D1A]">
+            {isFiltering ? '停留期間活動目錄' : '當期活動目錄'}
+          </h2>
+          <span className="font-editorial-mono text-xs text-[#6E6A63]">
+            {currentEvents.length} ITEMS
+          </span>
+        </div>
 
-        {/* 活動目錄 */}
-        <div className="flex-1 min-w-0">
-          <div className="mb-6 pb-3 border-b border-[rgba(30,29,26,0.10)] flex items-baseline justify-between">
-            <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#1E1D1A]">
-              {isFiltering ? '停留期間活動目錄' : '當期活動目錄'}
-            </h2>
-            <span className="font-editorial-mono text-xs text-[#6E6A63]">
-              {currentEvents.length} ITEMS
-            </span>
+        {currentEvents.length === 0 ? (
+          <div className="py-16 text-center border border-[rgba(30,29,26,0.10)] bg-[#F2EFE9] rounded-[2px] flex flex-col items-center px-6">
+            <CalendarX className="text-[#6E6A63] mb-3" size={32} />
+            <p className="font-serif text-lg text-[#1E1D1A] mb-1">這段期間暫無符合的活動</p>
+            <p className="text-[15px] text-[#6E6A63]">試著放寬日期區間、地區或活動類型。</p>
           </div>
+        ) : (
+          <div id="tour-event-grid" className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0">
+            {currentEvents.map((event) => {
+              const isAdded = plannedEvents.some(p => p.id === event.id);
+              return (
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  todayStr={TODAY}
+                  tripStart={startDate}
+                  tripEnd={endDate}
+                  isAdded={isAdded}
+                  onQuickAdd={handleQuickAdd}
+                  onOpenDetail={setSelectedEvent}
+                  onMouseEnter={() => setHoveredEventId(event.id)}
+                  onMouseLeave={() => setHoveredEventId(null)}
+                />
+              );
+            })}
+          </div>
+        )}
 
-          {currentEvents.length === 0 ? (
-            <div className="py-16 text-center border border-[rgba(30,29,26,0.10)] bg-[#F2EFE9] rounded-[2px] flex flex-col items-center px-6">
-              <CalendarX className="text-[#6E6A63] mb-3" size={32} />
-              <p className="font-serif text-lg text-[#1E1D1A] mb-1">這段期間暫無符合的活動</p>
-              <p className="text-[15px] text-[#6E6A63]">試著放寬日期區間、地區或活動類型。</p>
+        {isFiltering && missedEvents.length > 0 && (
+          <div className="mt-14 pt-8 border-t border-[rgba(30,29,26,0.10)]">
+            <div className="mb-6">
+              <p className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#B85035] uppercase mb-1">
+                EXTEND YOUR STAY
+              </p>
+              <h3 className="font-serif font-bold text-xl text-[#1E1D1A] mb-1">
+                若多留幾天，還可以遇見
+              </h3>
+              <p className="text-[15px] text-[#6E6A63]">
+                離開後 7 日內即將登場的臺東藝文活動。
+              </p>
             </div>
-          ) : (
-            <div id="tour-event-grid" className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0">
-              {currentEvents.map((event) => {
-                const isAdded = plannedEvents.some(p => p.id === event.id);
-                return (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0">
+              {missedEvents.map((event) => (
+                <div key={event.id} className="flex flex-col gap-2">
                   <EventCard
-                    key={event.id}
                     event={event}
                     todayStr={TODAY}
                     tripStart={startDate}
                     tripEnd={endDate}
-                    isAdded={isAdded}
-                    onQuickAdd={handleQuickAdd}
                     onOpenDetail={setSelectedEvent}
                     onMouseEnter={() => setHoveredEventId(event.id)}
                     onMouseLeave={() => setHoveredEventId(null)}
                   />
-                );
-              })}
+                  <button
+                    type="button"
+                    onClick={(e) => handleStayLonger(e, event)}
+                    className="min-h-[44px] w-full border border-[rgba(30,29,26,0.20)] hover:border-[#B85035] text-[#1E1D1A] hover:text-[#B85035] text-sm font-medium rounded-[2px] transition-colors"
+                  >
+                    多留一天並排入此活動
+                  </button>
+                </div>
+              ))}
             </div>
-          )}
+          </div>
+        )}
+      </section>
 
-          {isFiltering && missedEvents.length > 0 && (
-            <div className="mt-14 pt-8 border-t border-[rgba(30,29,26,0.10)]">
-              <div className="mb-6">
-                <p className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#B85035] uppercase mb-1">
-                  EXTEND YOUR STAY
-                </p>
-                <h3 className="font-serif font-bold text-xl text-[#1E1D1A] mb-1">
-                  若多留幾天，還可以遇見
-                </h3>
-                <p className="text-[15px] text-[#6E6A63]">
-                  離開後 7 日內即將登場的臺東藝文活動。
-                </p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0">
-                {missedEvents.map((event) => (
-                  <div key={event.id} className="flex flex-col gap-2">
-                    <EventCard
-                      event={event}
-                      todayStr={TODAY}
-                      tripStart={startDate}
-                      tripEnd={endDate}
-                      onOpenDetail={setSelectedEvent}
-                      onMouseEnter={() => setHoveredEventId(event.id)}
-                      onMouseLeave={() => setHoveredEventId(null)}
-                    />
-                    <button
-                      type="button"
-                      onClick={(e) => handleStayLonger(e, event)}
-                      className="min-h-[44px] w-full border border-[rgba(30,29,26,0.20)] hover:border-[#B85035] text-[#1E1D1A] hover:text-[#B85035] text-sm font-medium rounded-[2px] transition-colors"
-                    >
-                      多留一天並排入此活動
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+      {/* ── 四、場域分布（獨立寬版地圖區塊，低彩度暖紙濾鏡） ── */}
+      <section className="mt-14 pt-8 border-t border-[rgba(30,29,26,0.10)] w-full">
+        <div className="mb-4 flex items-baseline justify-between">
+          <div>
+            <p className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase mb-1">
+              FIELD MAP
+            </p>
+            <h2 className="font-serif font-bold text-xl text-[#1E1D1A]">
+              場域分布
+            </h2>
+          </div>
+          <span className="font-editorial-mono text-xs text-[#6E6A63]">
+            {currentEvents.length} LOCATIONS
+          </span>
         </div>
-      </div>
+        <div
+          className="relative w-full max-w-full min-w-0 h-[320px] sm:h-[400px] md:h-[440px] overflow-hidden border border-[rgba(30,29,26,0.10)] rounded-[2px] bg-[#F2EFE9]"
+          style={{ filter: 'saturate(0.65) sepia(0.12)' }}
+        >
+          <EventsMapDynamic events={currentEvents} />
+        </div>
+      </section>
 
       <EventDetailModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
     </>

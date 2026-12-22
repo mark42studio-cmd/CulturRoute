@@ -1,13 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { X, MapPin, ExternalLink } from 'lucide-react';
 import AddItineraryButton from '@/components/AddItineraryButton';
-import { TypographicPoster } from '@/components/EventCard';
+import { EventPoster } from '@/components/EventCard';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { isValidPosterUrl, getEventDateStatus, formatDateMono } from '@/lib/eventUtils';
+import { getEventDateStatus, formatDateMono } from '@/lib/eventUtils';
 import type { Event } from '@/types';
 
 const EventMapWrapper = dynamic(
@@ -28,11 +27,8 @@ interface Props {
 }
 
 export default function EventDetailModal({ event, onClose }: Props) {
-  const [imgError, setImgError] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const isMobile = useMediaQuery('(max-width: 767px)');
-
-  useEffect(() => { setImgError(false); }, [event?.id]);
 
   useEffect(() => {
     if (event && isMobile) {
@@ -58,10 +54,6 @@ export default function EventDetailModal({ event, onClose }: Props) {
 
   if (!event) return null;
 
-  const rawImageUrl = event.image_captured || event.engagement_metrics?.image_captured;
-  const isSafeUrl = isValidPosterUrl(rawImageUrl);
-  const imageUrl = isSafeUrl && rawImageUrl ? encodeURI(rawImageUrl) : null;
-  const showImage = Boolean(imageUrl && !imgError);
   const hasMap = typeof event.latitude === 'number' && typeof event.longitude === 'number';
   const todayStr = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
   const dateStatus = getEventDateStatus(event, todayStr);
@@ -79,26 +71,15 @@ export default function EventDetailModal({ event, onClose }: Props) {
 
   const innerContent = (
     <div className="bg-[#FAF8F4] text-[#1E1D1A]">
-      {/* 海報區：原比例完整呈現，不裁切 */}
+      {/* 海報區：原比例完整呈現，破圖自動降級 TAITUNG ARCHIVE */}
       <div className="relative aspect-[4/3] w-full bg-[#F2EFE9] border-b border-[rgba(30,29,26,0.10)]">
-        {showImage && imageUrl ? (
-          <Image
-            src={imageUrl}
-            alt={event.title}
-            fill
-            sizes="(max-width: 767px) 100vw, 680px"
-            className="object-contain p-3"
-            onError={() => setImgError(true)}
-          />
-        ) : (
-          <TypographicPoster
-            title={event.title}
-            startDate={dateStatus.startDate}
-            endDate={dateStatus.endDate}
-            isInvalidDate={dateStatus.isInvalid}
-            venueName={event.venue_name}
-          />
-        )}
+        <EventPoster
+          event={event}
+          startDate={dateStatus.startDate}
+          endDate={dateStatus.endDate}
+          isInvalidDate={dateStatus.isInvalid}
+          paddingClass="p-3"
+        />
       </div>
 
       {/* 內容區 */}

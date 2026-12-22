@@ -4,7 +4,6 @@ import Image from "next/image";
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { Toaster } from 'sonner';
 import "./globals.css";
-import ItinerarySidebar from '@/components/ItinerarySidebar';
 import BottomNav from '@/components/BottomNav';
 
 const notoSansTC = Noto_Sans_TC({
@@ -116,10 +115,6 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <GoogleAnalytics gaId="G-09SQ3LJ9GM" />
-
-        {/* 🌟 把側邊欄元件放在這裡，children 的上面 */}
-        <ItinerarySidebar />
-        {/* <ClientUIWrapper /> */}{/* [ISOLATION TEST] */}
 
         {children}
 

@@ -1,4 +1,5 @@
-﻿import { createClient } from '@supabase/supabase-js';
+﻿import Link from 'next/link';
+import { createClient } from '@supabase/supabase-js';
 import EventBrowser from '@/components/EventBrowser';
 import ReportIssueModal from '@/components/ReportIssueModal';
 import SubmitEventModal from '@/components/SubmitEventModal';
@@ -52,17 +53,25 @@ export default async function Home() {
 
   return (
     <main className="w-full min-h-screen max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-28 md:pb-16 bg-[#FAF8F4] text-[#1E1D1A] overflow-x-hidden">
-      {/* ── 刊頭：左對齊獨立藝文刊物標頭 ── */}
-      <header id="tour-home-header" className="mb-8 pb-6 border-b border-[rgba(30,29,26,0.10)]">
-        <p className="font-editorial-mono text-[11px] tracking-[0.22em] text-[#6E6A63] uppercase mb-2">
-          CULTUREROUTE.TW · TAITUNG
-        </p>
-        <h1 className="font-serif font-bold text-3xl sm:text-4xl text-[#1E1D1A] tracking-wide mb-2 break-words">
-          你若來台東
-        </h1>
-        <p className="text-[15px] text-[#6E6A63] leading-relaxed">
-          探索此時此地的文化路徑
-        </p>
+      {/* ── 刊頭：左對齊獨立藝文刊物標頭 + 右側我的路線文字連結 ── */}
+      <header id="tour-home-header" className="mb-8 pb-6 border-b border-[rgba(30,29,26,0.10)] flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div>
+          <p className="font-editorial-mono text-[11px] tracking-[0.22em] text-[#6E6A63] uppercase mb-2">
+            CULTUREROUTE.TW · TAITUNG
+          </p>
+          <h1 className="font-serif font-bold text-3xl sm:text-4xl text-[#1E1D1A] tracking-wide mb-2 break-words">
+            你若來台東
+          </h1>
+          <p className="text-[15px] text-[#6E6A63] leading-relaxed">
+            探索此時此地的文化路徑
+          </p>
+        </div>
+        <Link
+          href="/itinerary"
+          className="min-h-[44px] inline-flex items-center self-start sm:self-end text-sm font-medium text-[#1E1D1A] hover:text-[#B85035] border-b border-[rgba(30,29,26,0.25)] hover:border-[#B85035] pb-1 transition-colors"
+        >
+          我的路線 →
+        </Link>
       </header>
 
       <EventBrowser initialEvents={upcomingEvents} />

@@ -23,6 +23,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
   - 首頁重構為「刊頭 + 我在臺東的日期快速選單 + 本期編輯焦點 + 雙欄活動目錄 + 場域分布圖」；海報改為 `aspect-[4/3] + object-contain` 完整呈現，無圖／失效網址改用刊物排印預設海報。
   - 修正 `_next/image` 400（過濾 `.aspx`/HTML 頁與 `encrypted-tbn` 低畫質縮圖）、新增日期矛盾標示「日期待確認」、前端 `dedupeEvents()` 去重、`/itinerary` 同步刊物化＋手機底部「我的路線（N）」固定條，並修正 `culturroute.tw` 拼字為 `CULTUREROUTE.TW`。
   - 完成 `next build` 與 `1440×900`／`390×844` 實測驗證（無橫向溢出、0 筆 `_next/image` 400）。
+  - 第二輪精修：移除 `layout.tsx` 內的 `ItinerarySidebar`（藍色 FAB 與舊版側邊抽屜）並於頁首加入「我的路線 →」；抽離統一 `EventPoster` 元件確保任何破圖立即降級為 `TAITUNG ARCHIVE` 純文字海報；將「場域分布」地圖移至活動目錄下方並套用 `saturate(0.65) sepia(0.12)`；加強 `dedupeEvents()` 長標題子字串去重（合併花東鐵路百年特展重複筆）。
 
 ### 2026-12-21（Antigravity）
 **爬蟲 Gemini API 錯誤處理、跨年修正與三層去重強化**

@@ -102,23 +102,41 @@ export const normalizeEventTitle = (title: string): string =>
     .replace(/_/g, '')
     .toLowerCase();
 
-/** 前端防呆去重：同日且正規化標題相同只保留資訊較完整者 */
+function scoreEventCompleteness(ev: Event): number {
+  const ds = getEventDateStatus(ev, '2026-01-01');
+  return (
+    (isValidPosterUrl(ev.image_captured) ? 4 : 0) +
+    (!ds.isInvalid ? 3 : 0) +
+    (ev.region ? 2 : 0) +
+    (typeof ev.latitude === 'number' ? 1 : 0) +
+    ((ev.long_description || ev.description) ? 1 : 0)
+  );
+}
+
+/** 前端防呆去重：同日或展覽子字串重複時，保留資訊較完整者 */
 export const dedupeEvents = (events: Event[]): Event[] => {
-  const seen = new Map<string, Event>();
+  const kept: Event[] = [];
   for (const ev of events) {
     const day = dateOnlyTaipei(ev.start_time);
-    const key = `${day}::${normalizeEventTitle(ev.title)}`;
-    const prev = seen.get(key);
-    if (!prev) {
-      seen.set(key, ev);
-    } else {
-      // 優先保留有 region 或較完整圖片者
-      const prevScore = (prev.region ? 2 : 0) + (isValidPosterUrl(prev.image_captured) ? 1 : 0);
-      const currScore = (ev.region ? 2 : 0) + (isValidPosterUrl(ev.image_captured) ? 1 : 0);
-      if (currScore > prevScore) seen.set(key, ev);
+    const norm = normalizeEventTitle(ev.title);
+    const dupIdx = kept.findIndex((prev) => {
+      const prevNorm = normalizeEventTitle(prev.title);
+      const prevDay = dateOnlyTaipei(prev.start_time);
+      if (prevDay === day && prevNorm === norm) return true;
+      // 同一展覽的「開展活動」vs「巡展」等長標題子字串重複
+      if (Math.min(norm.length, prevNorm.length) >= 10 && (norm.includes(prevNorm) || prevNorm.includes(norm))) {
+        return true;
+      }
+      return false;
+    });
+
+    if (dupIdx === -1) {
+      kept.push(ev);
+    } else if (scoreEventCompleteness(ev) > scoreEventCompleteness(kept[dupIdx])) {
+      kept[dupIdx] = ev;
     }
   }
-  return Array.from(seen.values());
+  return kept;
 };
 
 /**

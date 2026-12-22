@@ -1,7 +1,6 @@
 ﻿'use client';
 
-import React from 'react';
-import Image from 'next/image';
+import React, { useEffect, useState } from 'react';
 import { MapPin, ArrowUpRight, Plus, Check } from 'lucide-react';
 import type { Event } from '@/types';
 import {
@@ -76,6 +75,55 @@ export const TypographicPoster = ({
   );
 };
 
+/** 統一海報元件：任一無圖、無效網址或 onError/naturalWidth=0 立即降級為 TAITUNG ARCHIVE 純文字海報 */
+export const EventPoster = ({
+  event,
+  startDate,
+  endDate,
+  isInvalidDate,
+  paddingClass = 'p-2',
+}: {
+  event: Event;
+  startDate: string;
+  endDate: string;
+  isInvalidDate: boolean;
+  paddingClass?: string;
+}) => {
+  const rawImageUrl = event.image_captured || event.engagement_metrics?.image_captured;
+  const isSafeUrl = isValidPosterUrl(rawImageUrl);
+  const imageUrl = isSafeUrl && rawImageUrl ? encodeURI(rawImageUrl) : null;
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [imageUrl, event.id]);
+
+  if (!imageUrl || imgError) {
+    return (
+      <TypographicPoster
+        title={event.title}
+        startDate={startDate}
+        endDate={endDate}
+        isInvalidDate={isInvalidDate}
+        venueName={event.venue_name}
+      />
+    );
+  }
+
+  return (
+    <img
+      src={imageUrl}
+      alt={event.title}
+      loading="lazy"
+      className={`w-full h-full object-contain ${paddingClass}`}
+      onError={() => setImgError(true)}
+      onLoad={(e) => {
+        if (e.currentTarget.naturalWidth === 0) setImgError(true);
+      }}
+    />
+  );
+};
+
 const EventCard = ({
   event,
   todayStr,
@@ -87,12 +135,6 @@ const EventCard = ({
   onMouseEnter,
   onMouseLeave,
 }: EventProps) => {
-  const rawImageUrl = event.image_captured || event.engagement_metrics?.image_captured;
-  const isSafeUrl = isValidPosterUrl(rawImageUrl);
-  const imageUrl = isSafeUrl && rawImageUrl ? encodeURI(rawImageUrl) : null;
-  const [imgError, setImgError] = React.useState(false);
-
-  const showDefault = !imageUrl || imgError;
   const dateStatus = getEventDateStatus(event, todayStr, tripStart, tripEnd);
 
   const dateDisplay = dateStatus.isInvalid
@@ -110,26 +152,15 @@ const EventCard = ({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      {/* ── 海報框：尊重原比例不裁切（aspect-[4/3] + object-contain 搭配 #F2EFE9 襯底） ── */}
+      {/* ── 海報框：尊重原比例不裁切，破圖自動降級 TAITUNG ARCHIVE ── */}
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2EFE9] border-b border-[rgba(30,29,26,0.10)]">
-        {!showDefault && imageUrl ? (
-          <Image
-            src={imageUrl}
-            alt={event.title}
-            fill
-            className="object-contain p-2"
-            sizes="(max-width: 768px) 100vw, 50vw"
-            onError={() => setImgError(true)}
-          />
-        ) : (
-          <TypographicPoster
-            title={event.title}
-            startDate={dateStatus.startDate}
-            endDate={dateStatus.endDate}
-            isInvalidDate={dateStatus.isInvalid}
-            venueName={event.venue_name}
-          />
-        )}
+        <EventPoster
+          event={event}
+          startDate={dateStatus.startDate}
+          endDate={dateStatus.endDate}
+          isInvalidDate={dateStatus.isInvalid}
+          paddingClass="p-2"
+        />
       </div>
 
       {/* ── 目錄內容區 ── */}
