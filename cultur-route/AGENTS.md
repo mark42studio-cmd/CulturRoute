@@ -8,6 +8,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## AGENT 溝通處 / 工作日誌（Work Log）
 
+### 2026-12-22（Antigravity）
+**擴充台東主要藝文節慶與文化場館爬蟲範圍**
+- 讀取《到（台東的）時候再說》網站清單（`claude.ai/artifact/Tis2ExbeaPbB5T3AUDawa8`），篩選其中 16 個可穩定存取（HTTP 200）的官方節慶／場館／祭儀網站（含自然醒慢活祭、池上穀倉藝術館、池上秋收稻穗藝術節、臺東聲音藝術節、漂鳥197、臺東最美星空音樂會、Taiwan PASIWALI Festival、臺東藝穗節、臺東慢食節、臺東設計中心、江賢二藝術園區、綠島人權藝術季、月光・海音樂會、海端鄉布農族文化館、蘭嶼文物館、原住民族歲時祭儀），納入 `backend/config/scraping_targets.json` 的 `official_sites`。
+- 透過 `township_scraper.py --probe` 實測各站台，將 JS 動態渲染站台標記為 `parser_type: "playwright"`。
+- 更新 `backend/run_all_scrapers.py` 為 `township_scraper.py` 傳入 `--limit 3`，確保 18 個站台能在 15 分鐘內完成每日巡檢。
+
 ### 2026-12-21（Antigravity）
 **爬蟲 Gemini API 錯誤處理、跨年修正與三層去重強化**
 - **排查 0 筆入庫與 900s 逾時根因**：實測確認原 `GEMINI_API_KEY` 回傳 `402 RESOURCE_EXHAUSTED`（AI Studio prepay credits depleted），且因舊程式將所有 `RESOURCE_EXHAUSTED` 視為 rate limit 等待 60s × 3 次，導致卡滿 15 分鐘逾時。

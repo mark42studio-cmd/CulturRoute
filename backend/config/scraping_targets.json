@@ -32,6 +32,150 @@
       "list_selector":    ".news-list li, .list-group-item, article, tr",
       "url_must_contain": "/news/",
       "fixed_coords":     { "lat": 23.0972, "lng": 121.2262 }
+    },
+    {
+      "name":             "自然醒慢活祭",
+      "url":              "https://www.taitungspiritfestival.tw/",
+      "base_url":         "https://www.taitungspiritfestival.tw",
+      "source_type":      "official",
+      "parser_type":      "static",
+      "keywords":         ["活動", "報名", "場次", "課程", "工作坊", "event", "activity"],
+      "fixed_coords":     { "lat": 22.7583, "lng": 121.1444 }
+    },
+    {
+      "name":             "池上穀倉藝術館",
+      "url":              "https://artchishang.lovelytaiwan.org.tw/barn/home",
+      "base_url":         "https://artchishang.lovelytaiwan.org.tw",
+      "source_type":      "official",
+      "parser_type":      "static",
+      "keywords":         ["展覽", "活動", "講座", "exhibition", "event", "barn"],
+      "fixed_coords":     { "lat": 23.1258, "lng": 121.2194 }
+    },
+    {
+      "name":             "池上秋收稻穗藝術節",
+      "url":              "https://artchishang.lovelytaiwan.org.tw/autumn/home",
+      "base_url":         "https://artchishang.lovelytaiwan.org.tw",
+      "source_type":      "official",
+      "parser_type":      "static",
+      "keywords":         ["秋收", "活動", "演出", "購票", "autumn", "event"],
+      "fixed_coords":     { "lat": 23.1167, "lng": 121.2094 }
+    },
+    {
+      "name":             "臺東聲音藝術節",
+      "url":              "https://taitungsoundart.tw/",
+      "base_url":         "https://taitungsoundart.tw",
+      "source_type":      "official",
+      "parser_type":      "static",
+      "keywords":         ["展覽", "演出", "活動", "工作坊", "exhibition", "program", "event"],
+      "fixed_coords":     { "lat": 22.7561, "lng": 121.1498 }
+    },
+    {
+      "name":             "漂鳥197－縱谷大地藝術季",
+      "url":              "https://www.pioneeringeastriftvalleygranaryfestivities.com.tw/",
+      "base_url":         "https://www.pioneeringeastriftvalleygranaryfestivities.com.tw",
+      "source_type":      "official",
+      "parser_type":      "static",
+      "keywords":         ["活動", "作品", "展覽", "最新消息", "news", "event"],
+      "fixed_coords":     { "lat": 23.0972, "lng": 121.2262 }
+    },
+    {
+      "name":             "臺東最美星空音樂會",
+      "url":              "https://xn--kpr063bjtawn699e24g.tw/",
+      "base_url":         "https://xn--kpr063bjtawn699e24g.tw",
+      "source_type":      "official",
+      "parser_type":      "playwright",
+      "keywords":         ["音樂會", "導覽", "場次", "活動", "news", "event"],
+      "fixed_coords":     { "lat": 22.7583, "lng": 121.1444 }
+    },
+    {
+      "name":             "Taiwan PASIWALI Festival",
+      "url":              "https://taiwanpasiwalifestival.com/",
+      "base_url":         "https://taiwanpasiwalifestival.com",
+      "source_type":      "official",
+      "parser_type":      "playwright",
+      "keywords":         ["演出", "活動", "卡司", "市集", "news", "event", "lineup"],
+      "fixed_coords":     { "lat": 22.7618, "lng": 121.1583 }
+    },
+    {
+      "name":             "臺東藝穗節",
+      "url":              "https://www.taitungfringefestival.com/",
+      "base_url":         "https://www.taitungfringefestival.com",
+      "source_type":      "official",
+      "parser_type":      "playwright",
+      "keywords":         ["演出", "節目", "活動", "購票", "event", "show", "program"],
+      "fixed_coords":     { "lat": 22.7583, "lng": 121.1444 }
+    },
+    {
+      "name":             "臺東慢食節",
+      "url":              "https://slowfoodtaitung.tw/festival",
+      "base_url":         "https://slowfoodtaitung.tw",
+      "source_type":      "official",
+      "parser_type":      "static",
+      "keywords":         ["慢食節", "市集", "活動", "場次", "festival", "event"],
+      "fixed_coords":     { "lat": 22.7583, "lng": 121.1444 }
+    },
+    {
+      "name":             "臺東設計中心",
+      "url":              "https://ttdc.center/",
+      "base_url":         "https://ttdc.center",
+      "source_type":      "official",
+      "parser_type":      "static",
+      "keywords":         ["展覽", "活動", "講座", "工作坊", "exhibition", "event", "news"],
+      "fixed_coords":     { "lat": 22.7544, "lng": 121.1492 }
+    },
+    {
+      "name":             "江賢二藝術園區",
+      "url":              "https://www.paulchiangartcenter.org/",
+      "base_url":         "https://www.paulchiangartcenter.org",
+      "source_type":      "official",
+      "parser_type":      "static",
+      "keywords":         ["展覽", "活動", "音樂會", "講座", "exhibition", "event", "news"],
+      "fixed_coords":     { "lat": 22.9056, "lng": 121.2658 }
+    },
+    {
+      "name":             "綠島人權藝術季",
+      "url":              "https://gihraf.nhrm.gov.tw/home/",
+      "base_url":         "https://gihraf.nhrm.gov.tw",
+      "source_type":      "official",
+      "parser_type":      "playwright",
+      "keywords":         ["展覽", "活動", "講座", "工作坊", "exhibition", "event"],
+      "fixed_coords":     { "lat": 22.6754, "lng": 121.4876 }
+    },
+    {
+      "name":             "東海岸大地藝術節 月光・海音樂會",
+      "url":              "https://www.eastcoast-nsa.gov.tw/teclandart/",
+      "base_url":         "https://www.eastcoast-nsa.gov.tw",
+      "source_type":      "official",
+      "parser_type":      "playwright",
+      "keywords":         ["月光", "音樂會", "市集", "活動", "作品", "teclandart"],
+      "fixed_coords":     { "lat": 22.9125, "lng": 121.2461 }
+    },
+    {
+      "name":             "海端鄉布農族文化館",
+      "url":              "https://museum.haiduau.gov.tw/index.php",
+      "base_url":         "https://museum.haiduau.gov.tw",
+      "source_type":      "official",
+      "parser_type":      "static",
+      "keywords":         ["展覽", "活動", "特展", "公告", "news", "exhibition"],
+      "fixed_coords":     { "lat": 23.0989, "lng": 121.1764 }
+    },
+    {
+      "name":             "蘭嶼文物館",
+      "url":              "https://lanan.org.tw/cultural/art-museum",
+      "base_url":         "https://lanan.org.tw",
+      "source_type":      "official",
+      "parser_type":      "playwright",
+      "keywords":         ["展覽", "活動", "文化", "news", "event", "cultural"],
+      "fixed_coords":     { "lat": 22.0544, "lng": 121.5094 }
+    },
+    {
+      "name":             "原住民族歲時祭儀（織・時臺東）",
+      "url":              "https://taitung-festival.vercel.app/",
+      "base_url":         "https://taitung-festival.vercel.app",
+      "source_type":      "official",
+      "parser_type":      "static",
+      "keywords":         ["祭儀", "活動", "場次", "部落", "festival", "event"],
+      "fixed_coords":     { "lat": 22.7583, "lng": 121.1444 }
     }
   ],
 

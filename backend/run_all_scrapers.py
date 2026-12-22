@@ -126,12 +126,13 @@ def send_telegram_report(
         print(f"⚠️ Telegram 日報發送異常：{e}")
 
 
-def run_single_scraper(script: str) -> tuple[str, float]:
+def run_single_scraper(script: str, extra_args: list[str] | None = None) -> tuple[str, float]:
     """在獨立子程序執行單一爬蟲並做逾時與例外隔離。"""
     t0 = time.time()
+    cmd = [sys.executable, "-u", script] + (extra_args or [])
     try:
         result = subprocess.run(
-            [sys.executable, "-u", script],
+            cmd,
             cwd=BACKEND_DIR,
             text=True,
             timeout=SCRAPER_TIMEOUT_SEC,
@@ -177,7 +178,8 @@ def main() -> None:
 
         print(f"\n▶  正在執行第 {num} 項：{label}")
         print(f"   開始時間：{datetime.now().strftime('%H:%M:%S')}")
-        status, elapsed = run_single_scraper(script)
+        extra_args = ["--limit", "3"] if script == "township_scraper.py" else None
+        status, elapsed = run_single_scraper(script, extra_args=extra_args)
 
         if status == "OK":
             print(f"   ✅ 執行完畢  耗時 {elapsed:.1f}s")
