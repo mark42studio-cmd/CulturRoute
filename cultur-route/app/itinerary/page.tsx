@@ -47,15 +47,15 @@ const EXHIBITION_TIME_OPTIONS = [
 
 
 const RESOURCE_CARD_CONFIG = [
-  { key: 'transport',     icon: '🏍️', title: '台東租車 / 租機車', iconBg: 'bg-amber-100'  },
-  { key: 'accommodation', icon: '🏨', title: '台東特色住宿',       iconBg: 'bg-blue-100'   },
-  { key: 'tickets',       icon: '🎟️', title: '活動購票優惠',       iconBg: 'bg-violet-100' },
+  { key: 'transport',     icon: '01', title: '台東租車 / 租機車', iconBg: 'bg-[#F2EFE9]' },
+  { key: 'accommodation', icon: '02', title: '台東特色住宿',       iconBg: 'bg-[#F2EFE9]' },
+  { key: 'tickets',       icon: '03', title: '活動購票優惠',       iconBg: 'bg-[#F2EFE9]' },
 ] as const;
 
 const HUMOR_SUBTITLES: Record<string, string> = {
-  transport:     '請租車，我們沒有山豬可以騎 🐗',
-  accommodation: '石板屋不是人人都能住 🏠',
-  tickets:       '台東專屬好康的啦！ 🎫',
+  transport:     '請租車，我們沒有山豬可以騎',
+  accommodation: '石板屋不是人人都能住',
+  tickets:       '台東專屬好康',
 };
 
 // ── 工具函式 ──────────────────────────────────────────────────────────────────
@@ -269,6 +269,7 @@ export default function ItineraryPage() {
   const [activeDate,       setActiveDate]       = useState<string>('');
   const [showReport,       setShowReport]       = useState(false);
   const [showMap,          setShowMap]          = useState(false);
+  const [mobileRouteOpen,  setMobileRouteOpen]  = useState(false);
   const [isCapturing,         setIsCapturing]         = useState(false);
   const [postcardPreviewUrl,  setPostcardPreviewUrl]  = useState<string | null>(null);
   // Bug 2：行程清單點擊活動時，通知地圖高亮對應 Marker
@@ -812,22 +813,21 @@ export default function ItineraryPage() {
       )}
 
       {/* ── Header + Tab Bar ─────────────────────────────────────────────────── */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <header className="bg-[#FAF8F4] border-b border-[rgba(30,29,26,0.10)] sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 shrink-0">
-            <Link href="/" className="p-2 -ml-2 text-gray-500 hover:bg-gray-100 rounded-full transition-colors">
+            <Link href="/" className="min-h-[44px] min-w-[44px] flex items-center justify-center -ml-2 text-[#6E6A63] hover:text-[#1E1D1A] transition-colors">
               <ArrowLeft size={20} />
             </Link>
-            <h1 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-              <MapIcon className="text-blue-600" />路線規劃
+            <h1 className="font-serif font-bold text-xl text-[#1E1D1A] flex items-center gap-2">
+              路線規劃
             </h1>
           </div>
 
-          {/* 日期 Tab Bar：snap 水平滑動 + 右側漸層遮罩（手機隱藏） */}
+          {/* 日期 Tab Bar：snap 水平滑動 */}
           <div id="tour-itinerary-tabs" className="hidden md:flex flex-1 min-w-0 relative">
             <div
-              className="flex bg-[#ede9e0] p-1 rounded-xl overflow-x-auto scroll-smooth snap-x"
-              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+              className="flex border-b border-[rgba(30,29,26,0.10)] overflow-x-auto scroll-smooth snap-x no-scrollbar gap-4"
             >
               {sortedDates.map((dateStr, index) => {
                 const isActive = actualActiveDate === dateStr;
@@ -837,26 +837,17 @@ export default function ItineraryPage() {
                     ref={isActive ? activeTabRef : null}
                     onClick={() => setActiveDate(dateStr)}
                     className={[
-                      'px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 whitespace-nowrap shrink-0 snap-start',
+                      'min-h-[44px] px-1 text-sm whitespace-nowrap shrink-0 snap-start transition-colors border-b-2 -mb-[1px]',
                       isActive
-                        ? 'bg-slate-700 text-white shadow-md ring-2 ring-slate-400/40 ring-offset-1 scale-[1.04]'
-                        : 'text-slate-400 hover:text-slate-700 hover:bg-white/50',
+                        ? 'border-[#B85035] text-[#B85035] font-medium'
+                        : 'border-transparent text-[#6E6A63] hover:text-[#1E1D1A]',
                     ].join(' ')}
                   >
-                    {/* 呼吸燈小點 */}
-                    {isActive && (
-                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-slate-300 animate-pulse mr-1.5 align-middle" />
-                    )}
                     {formatTabLabel(dateStr, index)}
                   </button>
                 );
               })}
             </div>
-            {/* 右側漸層遮罩：暗示使用者右邊還有天數可滑動 */}
-            <div
-              className="absolute right-0 top-0 h-full w-8 bg-gradient-to-l from-[#f8f6f0] to-transparent pointer-events-none rounded-r-xl"
-              aria-hidden="true"
-            />
           </div>
         </div>
       </header>
@@ -883,35 +874,35 @@ export default function ItineraryPage() {
 
           {/* ── 桌機：單日 DnD 活動清單 ──────────────────────────────────────── */}
           {isDesktop !== false && (currentDayEvents.length === 0 ? (
-            <div className="bg-white rounded-2xl p-8 text-center border-2 border-dashed border-gray-200">
-              <div className="w-12 h-12 bg-gray-50 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-3">
-                <Calendar size={24} />
+            <div className="bg-[#F2EFE9] rounded-[2px] p-8 text-center border border-[rgba(30,29,26,0.10)]">
+              <div className="w-10 h-10 bg-[#FAF8F4] text-[#6E6A63] border border-[rgba(30,29,26,0.10)] rounded-[2px] flex items-center justify-center mx-auto mb-3">
+                <Calendar size={20} />
               </div>
-              <h2 className="text-sm font-bold text-gray-600 mb-1">☁️ 留白，是台東最美的行程</h2>
-              <p className="text-xs text-gray-400 mb-2 leading-relaxed">來台東就是要慢活！今天不用急著塞滿景點，去海邊聽聽海浪、找間順眼的咖啡店，享受沒有計畫的自在吧。</p>
+              <h2 className="font-serif text-base font-bold text-[#1E1D1A] mb-1">留白，是台東最美的行程</h2>
+              <p className="text-[15px] text-[#6E6A63] mb-3 leading-relaxed">來台東就是要慢活。今天不用急著塞滿景點，去海邊聽聽海浪、找間順眼的咖啡店，享受沒有計畫的自在吧。</p>
               {nearestDateWithEvents && nearestDateWithEvents !== actualActiveDate ? (
                 <div className="mt-3 space-y-2">
                   <button
                     onClick={() => setActiveDate(nearestDateWithEvents)}
-                    className="w-full inline-flex items-center justify-center gap-2 text-xs font-bold text-white bg-blue-500 hover:bg-blue-600 px-4 py-2 rounded-xl transition-colors shadow-sm"
+                    className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-sm font-medium text-[#FAF8F4] bg-[#B85035] hover:bg-[#9e422b] px-4 py-2 rounded-[2px] transition-colors"
                   >
-                    <Calendar size={12} />定位到最近有活動的日期
+                    <Calendar size={14} />定位到最近有活動的日期
                   </button>
                   <button
                     disabled
-                    className="w-full inline-flex items-center justify-center gap-2 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl cursor-not-allowed opacity-70"
+                    className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-xs font-medium text-[#6E6A63] bg-[#FAF8F4] border border-[rgba(30,29,26,0.12)] px-4 py-2 rounded-[2px] cursor-not-allowed opacity-70"
                   >
-                    🍜 台東500碗上架中
+                    台東500碗上架中
                   </button>
                 </div>
               ) : (
                 <div className="mt-3 space-y-2">
-                  <p className="text-gray-400 text-xs">可以從其他天把行程移過來，或回首頁探索！</p>
+                  <p className="text-[#6E6A63] text-sm">可以從其他天把行程移過來，或回首頁探索。</p>
                   <button
                     disabled
-                    className="w-full inline-flex items-center justify-center gap-2 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl cursor-not-allowed opacity-70"
+                    className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-xs font-medium text-[#6E6A63] bg-[#FAF8F4] border border-[rgba(30,29,26,0.12)] px-4 py-2 rounded-[2px] cursor-not-allowed opacity-70"
                   >
-                    🍜 台東500碗上架中
+                    台東500碗上架中
                   </button>
                 </div>
               )}
@@ -1123,39 +1114,38 @@ export default function ItineraryPage() {
             </div>
           )}
 
-          {/* ── 桌機專用：生成路線按鈕（手機版用底部 Sticky，此處 lg 才顯示）── */}
+          {/* ── 桌機專用：生成路線按鈕 ── */}
           {!showMap && currentDayMapEvents.length > 0 && (
             <button
               id="tour-generate-route-btn"
               onClick={handleGenerateMap}
-              className="hidden lg:flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 active:from-indigo-700 active:to-purple-800 text-white rounded-2xl font-bold text-sm shadow-lg border border-white/20 transition-all duration-200"
+              className="hidden lg:flex items-center justify-center gap-2 w-full min-h-[44px] py-3 bg-[#B85035] hover:bg-[#9e422b] text-[#FAF8F4] rounded-[2px] font-medium text-sm transition-colors"
             >
               <MapIcon size={16} />
               時間確認，生成路線圖
             </button>
           )}
 
-          {/* ── 匯出區塊（手機：活動清單下方；桌機：左欄）── */}
-          <div id="tour-itinerary-export" className="rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-5 flex flex-col gap-3">
+          {/* ── 匯出區塊 ── */}
+          <div id="tour-itinerary-export" className="rounded-[2px] border border-[rgba(30,29,26,0.10)] bg-[#F2EFE9] p-5 flex flex-col gap-3">
             <div>
-              <p className="font-bold text-stone-700 text-sm">儲存 ＆ 分享行程</p>
-              <p className="text-xs text-stone-400 mt-0.5">匯出日曆或下載精美明信片圖片</p>
+              <p className="font-serif font-bold text-[#1E1D1A] text-base">儲存與分享路線</p>
+              <p className="text-xs text-[#6E6A63] mt-0.5">匯出日曆或下載刊物風明信片</p>
             </div>
             <div className="flex flex-col gap-2">
               <button
                 onClick={() => setShowReport(true)}
                 disabled={plannedEvents.length === 0}
-                className="hidden md:flex w-full items-center justify-center gap-2 px-4 py-3.5 bg-stone-800 hover:bg-stone-900 disabled:bg-stone-200 disabled:text-stone-400 text-white text-sm font-bold rounded-xl transition-colors disabled:cursor-not-allowed shadow-md"
+                className="hidden md:flex w-full min-h-[44px] items-center justify-center gap-2 px-4 py-3 bg-[#1E1D1A] hover:bg-[#33312b] disabled:bg-[#EAE5DC] disabled:text-[#6E6A63] text-[#FAF8F4] text-sm font-medium rounded-[2px] transition-colors disabled:cursor-not-allowed"
               >
                 <FileText size={15} />
                 生成活動總覽
               </button>
-              {/* 日曆按鈕：Google / Apple 並列 */}
               <div className="flex flex-row gap-2">
                 <button
                   onClick={handleAddToCalendar}
                   disabled={plannedEvents.length === 0}
-                  className="flex-1 flex items-center justify-center gap-1 px-2 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-stone-200 disabled:text-stone-400 text-white text-xs font-bold rounded-xl transition-colors disabled:cursor-not-allowed"
+                  className="flex-1 min-h-[44px] flex items-center justify-center gap-1 px-2 py-2.5 bg-[#FAF8F4] hover:border-[#B85035] hover:text-[#B85035] border border-[rgba(30,29,26,0.20)] disabled:opacity-40 text-[#1E1D1A] text-xs font-medium rounded-[2px] transition-colors disabled:cursor-not-allowed"
                 >
                   <CalendarPlus size={13} className="shrink-0" />
                   <span className="truncate">Google 日曆</span>
@@ -1163,7 +1153,7 @@ export default function ItineraryPage() {
                 <button
                   onClick={() => downloadItineraryICS(plannedEvents)}
                   disabled={plannedEvents.length === 0}
-                  className="flex-1 flex items-center justify-center gap-1 px-2 py-3 bg-stone-600 hover:bg-stone-700 disabled:bg-stone-200 disabled:text-stone-400 text-white text-xs font-bold rounded-xl transition-colors disabled:cursor-not-allowed"
+                  className="flex-1 min-h-[44px] flex items-center justify-center gap-1 px-2 py-2.5 bg-[#FAF8F4] hover:border-[#B85035] hover:text-[#B85035] border border-[rgba(30,29,26,0.20)] disabled:opacity-40 text-[#1E1D1A] text-xs font-medium rounded-[2px] transition-colors disabled:cursor-not-allowed"
                 >
                   <CalendarPlus size={13} className="shrink-0" />
                   <span className="truncate">Apple 日曆</span>
@@ -1172,7 +1162,7 @@ export default function ItineraryPage() {
               <button
                 onClick={handleDownloadImage}
                 disabled={isCapturing || plannedEvents.length === 0}
-                className="w-full flex items-center justify-center gap-1.5 px-4 py-3 bg-stone-700 hover:bg-stone-800 disabled:bg-stone-200 disabled:text-stone-400 text-white text-xs font-bold rounded-xl transition-colors disabled:cursor-not-allowed"
+                className="w-full min-h-[44px] flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#FAF8F4] hover:border-[#B85035] hover:text-[#B85035] border border-[rgba(30,29,26,0.20)] disabled:opacity-40 text-[#1E1D1A] text-xs font-medium rounded-[2px] transition-colors disabled:cursor-not-allowed"
               >
                 {isCapturing
                   ? <><Loader2 size={14} className="animate-spin" />生成中，請稍候...</>
@@ -1325,14 +1315,12 @@ export default function ItineraryPage() {
                   <MapIcon size={28} className="text-slate-400" />
                 </div>
                 <div>
-                  <p className="font-bold text-slate-700 text-base mb-1">路線圖尚未生成</p>
-                  {/* 手機提示：引導往下看清單再按底部按鈕 */}
-                  <p className="lg:hidden text-slate-400 text-sm leading-relaxed mt-1">
-                    👇 請先在下方排序活動<br />完成後點擊底部按鈕生成路線
+                  <p className="font-serif font-bold text-[#1E1D1A] text-base mb-1">路線圖尚未生成</p>
+                  <p className="lg:hidden text-[#6E6A63] text-sm leading-relaxed mt-1">
+                    請先在下方排序活動，完成後點擊生成路線
                   </p>
-                  {/* 桌機提示：引導往左側操作 */}
-                  <p className="hidden lg:block text-slate-400 text-sm leading-relaxed mt-1">
-                    👉 請在左側調整活動順序與時間後<br />點擊生成路線
+                  <p className="hidden lg:block text-[#6E6A63] text-sm leading-relaxed mt-1">
+                    請在左側調整活動順序與時間後，點擊生成路線
                   </p>
                 </div>
                 {currentDayMapEvents.length === 0 && (
@@ -1417,8 +1405,8 @@ export default function ItineraryPage() {
                       : (tripStartDate || tripEndDate).replace(/-/g, '/')}
                   </div>
                 )}
-                <div style={{ fontSize: '9px', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.22)', textTransform: 'uppercase' }}>
-                  culturroute.tw
+                <div className="font-editorial-mono text-[9px] tracking-[0.3em] text-[rgba(255,255,255,0.22)] uppercase">
+                  CULTUREROUTE.TW
                 </div>
               </div>
             </div>
@@ -1693,6 +1681,106 @@ export default function ItineraryPage() {
                     </button>
                   </div>
                 </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── 手機版底部輕巧固定條：「我的路線（N）」── */}
+      <div
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#FAF8F4]/95 backdrop-blur-sm border-t border-[rgba(30,29,26,0.12)] px-4 pt-2 flex items-center justify-between gap-3"
+        style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+      >
+        <Link
+          href="/"
+          className="min-h-[44px] px-3 flex items-center text-xs font-medium text-[#6E6A63] hover:text-[#1E1D1A] border border-[rgba(30,29,26,0.15)] rounded-[2px]"
+        >
+          回活動目錄
+        </Link>
+        <button
+          type="button"
+          onClick={() => setMobileRouteOpen(true)}
+          className="flex-1 min-h-[44px] px-4 bg-[#B85035] hover:bg-[#9e422b] text-[#FAF8F4] text-sm font-medium rounded-[2px] flex items-center justify-center gap-2 transition-colors"
+        >
+          <span>我的路線</span>
+          <span className="font-editorial-mono">（{plannedEvents.length}）</span>
+        </button>
+      </div>
+
+      {/* ── 手機版「我的路線」展開抽屜（調整順序／移除活動）── */}
+      {mobileRouteOpen && (
+        <div className="md:hidden fixed inset-0 z-50 bg-[#1E1D1A]/50" onClick={() => setMobileRouteOpen(false)}>
+          <div
+            className="absolute inset-x-0 bottom-0 bg-[#FAF8F4] border-t border-[rgba(30,29,26,0.15)] max-h-[82vh] flex flex-col"
+            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[rgba(30,29,26,0.10)]">
+              <span className="font-serif font-bold text-base text-[#1E1D1A]">
+                我的路線（{plannedEvents.length}）
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileRouteOpen(false)}
+                className="min-h-[44px] min-w-[44px] px-3 flex items-center justify-center text-sm text-[#1E1D1A] border border-[rgba(30,29,26,0.15)] rounded-[2px]"
+              >
+                關閉
+              </button>
+            </div>
+            <div className="overflow-y-auto flex-1 p-4 space-y-2.5">
+              {plannedEvents.length === 0 ? (
+                <p className="text-[15px] text-[#6E6A63] text-center py-8">
+                  尚未加入任何活動，請先從目錄加入。
+                </p>
+              ) : (
+                plannedEvents.map((ev) => {
+                  const dayList = plannedEvents.filter(p => p.assigned_date === ev.assigned_date);
+                  const dayIdx = dayList.findIndex(p => p.id === ev.id);
+                  return (
+                  <div
+                    key={ev.id}
+                    className="p-3 bg-[#F2EFE9] border border-[rgba(30,29,26,0.10)] rounded-[2px] flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-editorial-mono text-[11px] text-[#6E6A63]">
+                        {ev.assigned_date.replace(/-/g, '.')}
+                      </p>
+                      <p className="font-serif font-semibold text-[15px] text-[#1E1D1A] truncate">
+                        {ev.title}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        disabled={dayIdx <= 0}
+                        onClick={() => reorderEvents(dayIdx, dayIdx - 1, ev.assigned_date)}
+                        className="min-h-[44px] min-w-[44px] px-2 text-xs border border-[rgba(30,29,26,0.18)] bg-[#FAF8F4] text-[#1E1D1A] rounded-[2px] disabled:opacity-30"
+                        aria-label="上移"
+                      >
+                        上移
+                      </button>
+                      <button
+                        type="button"
+                        disabled={dayIdx < 0 || dayIdx >= dayList.length - 1}
+                        onClick={() => reorderEvents(dayIdx, dayIdx + 1, ev.assigned_date)}
+                        className="min-h-[44px] min-w-[44px] px-2 text-xs border border-[rgba(30,29,26,0.18)] bg-[#FAF8F4] text-[#1E1D1A] rounded-[2px] disabled:opacity-30"
+                        aria-label="下移"
+                      >
+                        下移
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeEvent(ev.id)}
+                        className="min-h-[44px] min-w-[44px] px-2 text-xs border border-[#B85035]/40 text-[#B85035] bg-[#FAF8F4] rounded-[2px]"
+                        aria-label="移除"
+                      >
+                        移除
+                      </button>
+                    </div>
+                  </div>
+                  );
+                })
               )}
             </div>
           </div>

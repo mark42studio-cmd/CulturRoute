@@ -27,8 +27,8 @@ export default function AddItineraryButton({ event }: { event: Event }) {
 
     // 日期防呆鎖：必須先設定出發日期才能加入行程
     if (!tripStartDate) {
-      toast('📅 請先設定出發日期！', {
-        description: '請選擇您的行程日期，再開始安排專屬行程。',
+      toast('請先設定在臺東的日期', {
+        description: '選擇日期區間後，再將活動排入您的路線。',
       });
       document
         .getElementById('tour-date-filter')
@@ -45,7 +45,7 @@ export default function AddItineraryButton({ event }: { event: Event }) {
     if (eventEndStr < tripStartDate) {
       const startLabel = formatDateZH(eventStartStr);
       const endLabel   = eventEndStr !== eventStartStr ? ` - ${formatDateZH(eventEndStr)}` : '';
-      toast(`⚠️ 選擇的日期不在該活動的展演期間內 (${startLabel}${endLabel})`);
+      toast(`選擇的日期不在該活動展演期間內 (${startLabel}${endLabel})`);
       return;
     }
 
@@ -54,7 +54,7 @@ export default function AddItineraryButton({ event }: { event: Event }) {
       setTripDates(tripStartDate, eventStartStr);
       addEvent(event);
       setPendingJumpToDate(eventStartStr);
-      toast('✅ 此活動超出原定時間，已為您自動延長行程。記得提早預訂住宿喔！', {
+      toast('此活動超出原定日期，已自動延長您的行程', {
         action: {
           label: '找住宿',
           onClick: () => window.open(buildAgodaUrl(tripStartDate, addOneDay(eventStartStr)), '_blank'),
@@ -71,7 +71,7 @@ export default function AddItineraryButton({ event }: { event: Event }) {
       if (new Date(ey, em - 1, ed).getDay() === 1) {
         const closedVenue = MONDAY_CLOSED_VENUES.find(v => event.venue_name.includes(v));
         if (closedVenue) {
-          toast(`⚠️ 注意：該場館 (${closedVenue}) 每週一休館，請選擇其他日期。`);
+          toast(`注意：該場館 (${closedVenue}) 每週一休館，請選擇其他日期。`);
           return;
         }
       }
@@ -88,7 +88,7 @@ export default function AddItineraryButton({ event }: { event: Event }) {
       setPendingJumpToDate(mismatchDate);
 
       const dateLabel = formatDateZH(mismatchDate);
-      toast(`✨ 已自動延長您的行程！`, {
+      toast('已自動延長您的行程', {
         description: `已新增至 ${dateLabel}。您多留了幾天，記得提早預訂住宿喔！`,
         action: {
           label: '查看推薦住宿',
@@ -100,19 +100,19 @@ export default function AddItineraryButton({ event }: { event: Event }) {
     }
 
     addEvent(event);
-    toast('✓ 已加入行程', { description: event.title });
+    toast('已加入我的路線', { description: event.title });
   };
 
   return (
     <button
       onClick={handleClick}
-      className={`mt-4 w-full py-2.5 text-sm tracking-wider transition-all active:scale-95 border ${
+      className={`w-full min-h-[44px] py-2.5 px-4 text-sm font-medium tracking-wide rounded-[2px] transition-colors border ${
         isAdded
-          ? 'border-stone-300 text-stone-400 bg-transparent'
-          : 'border-teal-800 text-teal-800 hover:bg-teal-800 hover:text-white'
+          ? 'border-[#B85035] bg-[#B85035] text-[#FAF8F4]'
+          : 'border-[rgba(30,29,26,0.25)] text-[#1E1D1A] hover:border-[#B85035] hover:text-[#B85035] bg-[#FAF8F4]'
       }`}
     >
-      {isAdded ? '✓ 已加入行程' : '+ 加入行程'}
+      {isAdded ? '已加入我的路線' : '加入我的路線'}
     </button>
   );
 }

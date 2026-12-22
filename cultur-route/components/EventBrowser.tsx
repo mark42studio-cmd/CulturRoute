@@ -2,62 +2,95 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import EventCard from '@/components/EventCard';
+import Image from 'next/image';
+import EventCard, { TypographicPoster } from '@/components/EventCard';
 import AddItineraryButton from '@/components/AddItineraryButton';
 import EventDetailModal from '@/components/EventDetailModal';
-import { CalendarRange, CalendarX, Sparkles, Clock } from 'lucide-react';
+import DateRangePicker from '@/components/DateRangePicker';
+import { CalendarX, MapPin, ArrowUpRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { useItineraryStore } from '@/store/useItineraryStore';
 import type { Event } from '@/types';
-import DateRangePicker from '@/components/DateRangePicker';
-import { getDateMismatch, dateOnlyTaipei, formatDateZH } from '@/lib/eventUtils';
+import {
+  getDateMismatch,
+  dateOnlyTaipei,
+  formatDateZH,
+  formatDateMono,
+  getEventDateStatus,
+  isValidPosterUrl,
+  dedupeEvents,
+} from '@/lib/eventUtils';
 import { buildAgodaUrl, addOneDay } from '@/lib/agoda';
 
-// ssr:false — @vis.gl/react-google-maps 依賴瀏覽器 window
 const EventsMapDynamic = dynamic(() => import('@/components/EventsMap'), {
   ssr: false,
   loading: () => (
-    <div className="h-full bg-slate-50 animate-pulse rounded-2xl flex items-center justify-center text-slate-400 text-sm font-medium">
+    <div className="h-full bg-[#F2EFE9] flex items-center justify-center text-[#6E6A63] text-sm">
       地圖載入中…
     </div>
   ),
 });
 
+function addDaysStr(yyyyMmDd: string, days: number): string {
+  const [y, m, d] = yyyyMmDd.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function getNextWeekend(todayStr: string): { start: string; end: string } {
+  const [y, m, d] = todayStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const day = dt.getDay(); // 0 Sun .. 6 Sat
+  const daysToSat = day === 6 ? 0 : (6 - day);
+  const sat = addDaysStr(todayStr, daysToSat);
+  const sun = addDaysStr(sat, 1);
+  return { start: sat, end: sun };
+}
+
 export default function EventBrowser({ initialEvents }: { initialEvents: Event[] }) {
   const {
-    tripStartDate: startDate, tripEndDate: endDate, setTripDates,
-    plannedEvents, addTripDay, addEvent, removeEvent, setHoveredEventId,
+    tripStartDate: startDate,
+    tripEndDate: endDate,
+    setTripDates,
+    plannedEvents,
+    addTripDay,
+    addEvent,
+    removeEvent,
+    setHoveredEventId,
     setPendingJumpToDate,
   } = useItineraryStore();
+
   const [isMounted, setIsMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'all' | '演出' | '講座' | '展覽' | '工作坊'>('all');
   const [districtFilter, setDistrictFilter] = useState<'all' | 'city' | 'sea' | 'mountain' | 'south' | 'island'>('all');
-  const [quickToastId, setQuickToastId] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const [featuredImgError, setFeaturedImgError] = useState(false);
 
-  // useMemo 確保每次 render 不重新計算（日期在同一天內不會改變）
   const TODAY = useMemo(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }), []);
+  const weekend = useMemo(() => getNextWeekend(TODAY), [TODAY]);
+  const newYearPreset = useMemo(() => {
+    const year = Number(TODAY.slice(0, 4));
+    return { start: `${year}-12-31`, end: `${year + 1}-01-01` };
+  }, [TODAY]);
+  const lunarNewYearPreset = useMemo(() => ({ start: '2027-02-05', end: '2027-02-09' }), []);
 
-  // category 欄位直接比對（新資料），vibe_tags 為舊資料 fallback
+  useEffect(() => { setIsMounted(true); }, []);
+
+  const dedupedInitial = useMemo(() => dedupeEvents(initialEvents), [initialEvents]);
+
   const EXHIBITION_VIBE = ['靜態展覽'];
   const EXHIBITION_TITLE = /個展|聯展|特展/;
   const PERFORMANCE_TAGS = ['音樂演出', '舞蹈', '戲劇表演', '官方展演', '電影放映'];
-  const LECTURE_TAGS     = ['講座工作坊'];
-  const WORKSHOP_TAGS    = ['講座工作坊', '工作坊'];
+  const LECTURE_TAGS = ['講座工作坊'];
+  const WORKSHOP_TAGS = ['講座工作坊', '工作坊'];
 
   const matchCategory = (event: Event, target: '演出' | '講座' | '展覽' | '工作坊'): boolean => {
     if (event.category === target) return true;
-    // vibe_tags fallback（舊資料 category = "event"/"exhibition" 時）
-    if (target === '展覽')  return EXHIBITION_VIBE.some(t => event.vibe_tags?.includes(t)) || EXHIBITION_TITLE.test(event.title);
-    if (target === '演出')  return event.vibe_tags?.some(t => PERFORMANCE_TAGS.some(pt => t.includes(pt))) ?? false;
-    if (target === '講座')  return event.vibe_tags?.some(t => LECTURE_TAGS.some(lt => t.includes(lt))) ?? false;
+    if (target === '展覽') return EXHIBITION_VIBE.some(t => event.vibe_tags?.includes(t)) || EXHIBITION_TITLE.test(event.title);
+    if (target === '演出') return event.vibe_tags?.some(t => PERFORMANCE_TAGS.some(pt => t.includes(pt))) ?? false;
+    if (target === '講座') return event.vibe_tags?.some(t => LECTURE_TAGS.some(lt => t.includes(lt))) ?? false;
     if (target === '工作坊') return event.vibe_tags?.some(t => WORKSHOP_TAGS.some(wt => t.includes(wt))) ?? false;
     return false;
-  };
-
-  const applyViewMode = (events: Event[]): Event[] => {
-    if (viewMode === 'all') return events;
-    return events.filter(e => matchCategory(e, viewMode));
   };
 
   const DISTRICT_KEYWORDS = {
@@ -69,7 +102,6 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
     other:    [] as string[],
   } as const;
 
-  // DB region 欄位 → filter key 對照表
   const REGION_DB_MAP: Record<string, keyof typeof DISTRICT_KEYWORDS> = {
     '市區': 'city', '台東市': 'city', '臺東市': 'city',
     '海線': 'sea',
@@ -79,65 +111,44 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
   };
 
   const getEventDistrict = (event: Event): keyof typeof DISTRICT_KEYWORDS => {
-    // 優先：資料庫 region 欄位
     if (event.region) {
       const mapped = REGION_DB_MAP[event.region];
       if (mapped) return mapped;
     }
-    // Fallback：關鍵字比對 title + venue_name + address
     const searchText = `${event.address ?? ''} ${event.venue_name} ${event.title}`.replace(/臺/g, '台');
-    if (DISTRICT_KEYWORDS.island.some(kw => searchText.includes(kw)))   return 'island';
-    if (DISTRICT_KEYWORDS.city.some(kw => searchText.includes(kw)))     return 'city';
-    if (DISTRICT_KEYWORDS.south.some(kw => searchText.includes(kw)))    return 'south';
+    if (DISTRICT_KEYWORDS.island.some(kw => searchText.includes(kw))) return 'island';
+    if (DISTRICT_KEYWORDS.city.some(kw => searchText.includes(kw))) return 'city';
+    if (DISTRICT_KEYWORDS.south.some(kw => searchText.includes(kw))) return 'south';
     if (DISTRICT_KEYWORDS.mountain.some(kw => searchText.includes(kw))) return 'mountain';
-    if (DISTRICT_KEYWORDS.sea.some(kw => searchText.includes(kw)))      return 'sea';
+    if (DISTRICT_KEYWORDS.sea.some(kw => searchText.includes(kw))) return 'sea';
     return 'other';
   };
 
-  const applyDistrictFilter = (events: Event[]): Event[] => {
-    if (districtFilter === 'all') return events;
-    return events.filter(e => getEventDistrict(e) === districtFilter);
-  };
+  const isFiltering = Boolean(startDate && endDate);
 
-  useEffect(() => { setIsMounted(true); }, []);
-
-
-
-  const isFiltering = startDate && endDate;
-  let currentEvents = initialEvents;
+  let currentEvents = dedupedInitial;
   let missedEvents: Event[] = [];
 
-  // viewMode 過濾（在所有其他篩選之前先套，保證非篩選模式也生效）
-  currentEvents = applyViewMode(currentEvents);
-
   if (isFiltering) {
-
-    currentEvents = initialEvents.filter(event => {
-      const eStart = dateOnlyTaipei(event.start_time);
-      // 優先使用 end_date（跨日展覽），其次 end_time 的日期，最後退回 start_time 日期
-      const eEnd = event.end_date ?? (event.end_time ? dateOnlyTaipei(event.end_time) : eStart);
-      // 重疊判斷：活動開始 ≤ 行程結束 且 活動結束 ≥ 行程開始
-      return eStart <= endDate && eEnd >= startDate;
+    currentEvents = dedupedInitial.filter(event => {
+      const status = getEventDateStatus(event, TODAY, startDate, endDate);
+      return status.isWithinTrip;
     });
 
-    // 日期篩選後再套 viewMode（避免 initialEvents 重賦值蓋掉外層的過濾）
-    currentEvents = applyViewMode(currentEvents);
-
-    // 錯過活動：活動開始在行程結束後 7 天內
-    const tripEnd = new Date(endDate);
-    tripEnd.setDate(tripEnd.getDate() + 7);
-    const sevenDaysAfterStr = tripEnd.toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
-
-    missedEvents = initialEvents.filter(event => {
-      const eStart = dateOnlyTaipei(event.start_time);
-      return eStart > endDate && eStart <= sevenDaysAfterStr;
+    const sevenDaysAfterStr = addDaysStr(endDate, 7);
+    missedEvents = dedupedInitial.filter(event => {
+      const status = getEventDateStatus(event, TODAY, startDate, endDate);
+      return !status.isInvalid && status.startDate > endDate && status.startDate <= sevenDaysAfterStr;
     });
   }
 
-  // 地區篩選（套用在所有其他篩選之後）
-  currentEvents = applyDistrictFilter(currentEvents);
+  if (viewMode !== 'all') {
+    currentEvents = currentEvents.filter(e => matchCategory(e, viewMode));
+  }
+  if (districtFilter !== 'all') {
+    currentEvents = currentEvents.filter(e => getEventDistrict(e) === districtFilter);
+  }
 
-  // 排序：演出優先 > 結束日期升冪（越快結束越前面，製造急迫感）
   currentEvents = [...currentEvents].sort((a, b) => {
     const aIsPerf = a.category === '演出' || (a.vibe_tags?.some(t => PERFORMANCE_TAGS.some(pt => t.includes(pt))) ?? false);
     const bIsPerf = b.category === '演出' || (b.vibe_tags?.some(t => PERFORMANCE_TAGS.some(pt => t.includes(pt))) ?? false);
@@ -148,54 +159,56 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
     return aEnd - bEnd;
   });
 
-  const isOngoing = (event: Event): boolean => {
-    const eStart = dateOnlyTaipei(event.start_time);
-    const eEnd   = event.end_date ?? (event.end_time ? dateOnlyTaipei(event.end_time) : eStart);
-    return TODAY >= eStart && TODAY <= eEnd;
-  };
+  // 本期編輯焦點：優先選有有效海報且日期正常的第一筆活動
+  const featuredEvent = useMemo(() => {
+    if (currentEvents.length === 0) return null;
+    return (
+      currentEvents.find(
+        ev => isValidPosterUrl(ev.image_captured) && !getEventDateStatus(ev, TODAY, startDate, endDate).isInvalid
+      ) ?? currentEvents[0]
+    );
+  }, [currentEvents, TODAY, startDate, endDate]);
 
-  // ── 多留一下（合併版）：增加旅遊天數 + 同步加入行程，標記 isExtraDayTrigger ──
+  useEffect(() => {
+    setFeaturedImgError(false);
+  }, [featuredEvent?.id]);
+
   const handleStayLonger = (e: React.MouseEvent, event: Event) => {
-    e.preventDefault(); // 阻止 Link 跳轉
-    addTripDay();                                    // tripEndDate + 1 天
-    addEvent(event, { isExtraDayTrigger: true });   // 加入行程並帶入提醒標記
+    e.preventDefault();
+    addTripDay();
+    addEvent(event, { isExtraDayTrigger: true });
   };
 
-  // 快速加入行程（手機用）：阻止 Link 跳轉，切換加入/移除，短暫顯示回饋
   const handleQuickAdd = (e: React.MouseEvent, event: Event) => {
     e.preventDefault();
     e.stopPropagation();
     const isAdded = plannedEvents.some(p => p.id === event.id);
     if (isAdded) {
       removeEvent(event.id);
+      toast('已從我的路線移除', { description: event.title });
       return;
     }
 
-    // 日期防呆鎖：必須先設定出發日期才能加入行程
     if (!startDate) {
-      toast('📅 請先設定出發日期！', {
-        description: '請選擇您的行程日期，再開始安排專屬行程。',
+      toast('請先設定在臺東的日期', {
+        description: '選擇日期區間後，即可將活動排入您的專屬路線。',
       });
-      document
-        .getElementById('tour-date-filter')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('tour-date-filter')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
     const mismatchDate = getDateMismatch(event, startDate, endDate);
     if (mismatchDate) {
       const newStart = mismatchDate < startDate ? mismatchDate : startDate;
-      const newEnd   = mismatchDate > endDate   ? mismatchDate : endDate;
+      const newEnd = mismatchDate > endDate ? mismatchDate : endDate;
       setTripDates(newStart, newEnd);
       addEvent(event);
       setPendingJumpToDate(mismatchDate);
-      setQuickToastId(event.id);
-      setTimeout(() => setQuickToastId(null), 1500);
       const dateLabel = formatDateZH(mismatchDate);
-      toast('✨ 已自動延長您的行程！', {
-        description: `已新增至 ${dateLabel}。您多留了幾天，記得提早預訂住宿喔！`,
+      toast('已自動延長您的行程日期', {
+        description: `已排入 ${dateLabel}。`,
         action: {
-          label: '查看推薦住宿',
+          label: '查看住宿',
           onClick: () => window.open(buildAgodaUrl(newStart, addOneDay(newEnd)), '_blank'),
         },
         duration: 6000,
@@ -204,268 +217,344 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
     }
 
     addEvent(event);
-    setQuickToastId(event.id);
-    setTimeout(() => setQuickToastId(null), 1500);
-    toast('✓ 已加入行程', { description: event.title });
+    toast('已加入我的路線', { description: event.title });
   };
-
-  // 「多留幾天」區塊專用：卡片多一顆「多留一下」按鈕
-  const renderMissedEventGrid = (events: Event[]) => (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full min-w-0">
-      {events.map((event) => (
-        <div
-          key={event.id}
-          onClick={() => setSelectedEvent(event)}
-          className="relative flex flex-col h-full w-full min-w-0 group cursor-pointer"
-        >
-          {isOngoing(event) && (
-            <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 bg-green-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse inline-block" />
-              進行中
-            </div>
-          )}
-          <EventCard
-            event={event}
-            onMouseEnter={() => setHoveredEventId(event.id)}
-            onMouseLeave={() => setHoveredEventId(null)}
-          />
-          <div
-            className="absolute inset-x-0 bottom-0 h-[60%] bg-white/97 p-5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col z-20 border-t border-stone-100"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h4 className="font-serif font-bold text-stone-800 mb-1.5 text-base tracking-wide">活動簡介</h4>
-            <p className="text-stone-500 text-sm leading-relaxed line-clamp-2 mb-2">{event.long_description || event.description || '暫無詳細簡介。'}</p>
-            <div className="text-teal-800 text-sm flex items-center mb-auto tracking-wide cursor-pointer" onClick={() => setSelectedEvent(event)}>點擊卡片查看詳情 <span className="ml-1 group-hover:translate-x-1 transition-transform">→</span></div>
-            <button
-              onClick={(e) => handleStayLonger(e, event)}
-              className="mt-3 w-full py-2 font-medium text-sm tracking-wider transition-all active:scale-95 flex items-center justify-center gap-2 border border-teal-800 text-teal-800 hover:bg-teal-800 hover:text-white"
-            >
-              <Clock size={14} />
-              多留一下，看這個！
-            </button>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
-  const renderEventGrid = (events: Event[]) => (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full min-w-0">
-      {events.map((event) => {
-        const isAdded = plannedEvents.some(p => p.id === event.id);
-        const justAdded = quickToastId === event.id;
-        return (
-          <div
-            key={event.id}
-            onClick={() => setSelectedEvent(event)}
-            className="relative flex flex-col h-full w-full min-w-0 group cursor-pointer"
-          >
-            {/* 進行中 badge */}
-            {isOngoing(event) && (
-              <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 bg-green-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-md">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse inline-block" />
-                進行中
-              </div>
-            )}
-            <EventCard
-              event={event}
-              onMouseEnter={() => setHoveredEventId(event.id)}
-              onMouseLeave={() => setHoveredEventId(null)}
-            />
-            {/* 手機快速加入按鈕（只在 lg 以下顯示，永遠可點，不需要 hover） */}
-            <button
-              onClick={(e) => handleQuickAdd(e, event)}
-              className={[
-                'lg:hidden absolute bottom-3 right-3 z-30 w-10 h-10 rounded-full flex items-center justify-center shadow-md transition-all duration-200 active:scale-90 border-2',
-                isAdded
-                  ? 'bg-teal-600 border-teal-600 text-white'
-                  : 'bg-white border-stone-200 text-stone-600 hover:border-teal-600 hover:text-teal-600',
-              ].join(' ')}
-              aria-label={isAdded ? '已加入行程' : '加入行程'}
-            >
-              {justAdded ? '✓' : isAdded ? '✓' : '+'}
-            </button>
-            {/* 桌機 hover 覆蓋層 */}
-            <div
-              className="absolute inset-x-0 bottom-0 h-[55%] bg-white/97 p-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col z-20 border-t border-stone-100 pointer-events-none group-hover:pointer-events-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h4 className="font-serif font-bold text-stone-800 mb-2 text-base tracking-wide">活動簡介</h4>
-              <p className="text-stone-500 text-sm leading-relaxed line-clamp-3 mb-2">{event.long_description || event.description || '暫無詳細簡介。'}</p>
-              <div className="text-teal-800 text-sm flex items-center mb-auto tracking-wide cursor-pointer" onClick={() => setSelectedEvent(event)}>點擊卡片查看詳情 <span className="ml-1 group-hover:translate-x-1 transition-transform">→</span></div>
-              <AddItineraryButton event={event} />
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
 
   if (!isMounted) return null;
 
+  const activePreset =
+    !startDate && !endDate ? 'all'
+    : startDate === TODAY && endDate === TODAY ? 'today'
+    : startDate === weekend.start && endDate === weekend.end ? 'weekend'
+    : startDate === newYearPreset.start && endDate === newYearPreset.end ? 'newyear'
+    : startDate === lunarNewYearPreset.start && endDate === lunarNewYearPreset.end ? 'lny'
+    : 'custom';
+
+  const featuredStatus = featuredEvent
+    ? getEventDateStatus(featuredEvent, TODAY, startDate, endDate)
+    : null;
+  const featuredRawImg = featuredEvent?.image_captured || featuredEvent?.engagement_metrics?.image_captured;
+  const featuredImgUrl = isValidPosterUrl(featuredRawImg) && featuredRawImg ? encodeURI(featuredRawImg) : null;
+
   return (
     <>
-    {/* 今日進行中橫幅（未篩選時才顯示） */}
-    {!isFiltering && (() => {
-      const ongoingCount = initialEvents.filter(isOngoing).length;
-      return ongoingCount > 0 ? (
-        <div className="mb-6 flex items-center gap-2 min-w-0 border-b border-green-200 pb-4">
-          <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse shrink-0" />
-          <span className="text-green-800 text-sm tracking-wide">
-            今日（{TODAY.slice(5).replace('-', '/')}）正有 <span className="font-bold">{ongoingCount}</span> 個活動進行中
-          </span>
-        </div>
-      ) : null;
-    })()}
+      {/* ── 一、我在臺東的日期與篩選列 ── */}
+      <section id="tour-date-filter" className="mb-10 pb-6 border-b border-[rgba(30,29,26,0.10)] space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <h2 className="font-serif font-semibold text-base sm:text-lg text-[#1E1D1A]">
+              我在臺東的日期
+            </h2>
+            {isFiltering && (
+              <span className="font-editorial-mono text-xs text-[#B85035]">
+                {formatDateMono(startDate)} – {formatDateMono(endDate)}
+              </span>
+            )}
+          </div>
 
-    {/* ── 日期篩選區塊：最優先，讓使用者第一眼就設定日期 ── */}
-    <div id="tour-date-filter" className="mb-6 border-b border-stone-200 pb-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <div className="flex items-center gap-2 min-w-0">
-          <CalendarRange className="text-teal-800 shrink-0" size={18} />
-          <h2 className="text-sm sm:text-base font-serif tracking-wide sm:tracking-widest text-stone-700 uppercase">你預計在台東停留的時間？</h2>
+          <div className="flex items-center gap-2 w-full md:w-auto md:min-w-[300px]">
+            <div className="flex-1 min-w-0">
+              <DateRangePicker
+                startDate={startDate}
+                endDate={endDate}
+                onSelect={(start, end) => setTripDates(start, end)}
+              />
+            </div>
+            {isFiltering && (
+              <button
+                type="button"
+                onClick={() => setTripDates('', '')}
+                className="shrink-0 min-h-[44px] px-3.5 text-xs font-medium text-[#6E6A63] hover:text-[#1E1D1A] border border-[rgba(30,29,26,0.18)] rounded-[2px] transition-colors"
+              >
+                清除
+              </button>
+            )}
+          </div>
         </div>
-        {!isFiltering && (
-          <button
-            onClick={() => setTripDates(TODAY, TODAY)}
-            className="flex items-center gap-1.5 text-xs tracking-wider text-teal-800 border border-teal-700 hover:bg-teal-800 hover:text-white px-3 py-2 transition-colors shrink-0"
-          >
-            <CalendarRange size={12} />
-            快速選今日
-          </button>
-        )}
-      </div>
 
-      <div className="flex items-center gap-3 w-full">
-        <div className="flex-1 min-w-0">
-          <DateRangePicker
-            startDate={startDate}
-            endDate={endDate}
-            onSelect={(start, end) => setTripDates(start, end)}
-          />
-        </div>
-        {isFiltering && (
-          <button
-            onClick={() => setTripDates('', '')}
-            className="shrink-0 px-4 py-3 text-xs text-stone-400 hover:text-stone-600 tracking-wider border border-stone-300 hover:border-stone-500 transition-colors rounded-xl"
-          >
-            清除
-          </button>
-        )}
-      </div>
-
-      {/* ── 地區篩選器 ── */}
-      <div className="mt-4 flex items-center gap-3 w-full max-w-full">
-        <span className="text-[10px] font-medium text-stone-400 uppercase tracking-[0.2em] shrink-0">地區</span>
-        <div className="-mr-4 pr-4 flex-1 min-w-0 flex gap-2 overflow-x-auto pb-0.5 scrollbar-hide snap-x snap-mandatory">
+        {/* 快速日期文字選單（手機水平滾動、無捲軸、不折行、>=44px） */}
+        <div className="flex items-center gap-4 border-b border-[rgba(30,29,26,0.10)] overflow-x-auto no-scrollbar">
           {(
             [
-              { key: 'all',      label: '全部' },
-              { key: 'city',     label: '市區' },
-              { key: 'sea',      label: '海線' },
-              { key: 'mountain', label: '山線' },
-              { key: 'south',    label: '南迴線' },
-              { key: 'island',   label: '離島' },
+              { key: 'all',     label: '全部檔期', onClick: () => setTripDates('', '') },
+              { key: 'today',   label: '今天',     onClick: () => setTripDates(TODAY, TODAY) },
+              { key: 'weekend', label: '本週末',   onClick: () => setTripDates(weekend.start, weekend.end) },
+              { key: 'newyear', label: '跨年',     onClick: () => setTripDates(newYearPreset.start, newYearPreset.end) },
+              { key: 'lny',     label: '春節',     onClick: () => setTripDates(lunarNewYearPreset.start, lunarNewYearPreset.end) },
             ] as const
-          ).map(({ key, label }) => (
-            <button
-              key={key}
-              onClick={() => setDistrictFilter(key)}
-              className={[
-                'shrink-0 snap-start px-4 py-2 text-sm tracking-wide border transition-all duration-200 whitespace-nowrap rounded-full min-h-[40px]',
-                districtFilter === key
-                  ? 'bg-teal-800 text-white border-teal-800'
-                  : 'bg-transparent text-stone-500 border-stone-300 hover:border-teal-700 hover:text-teal-700',
-              ].join(' ')}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-
-    <div className="flex flex-col lg:flex-row-reverse gap-6 lg:items-start w-full">
-
-      {/* ── 地圖面板 ──────────────────────────────────────────────────────────
-           手機：sticky top-0，高度 40vh，地圖永遠可見
-           桌面：右側 400px，sticky top-4，佔滿視窗高度
-      ────────────────────────────────────────────────────────────────────── */}
-      <aside className="w-full min-w-0 lg:w-[400px] lg:flex-shrink-0 sticky top-0 z-30 lg:top-4 bg-[#f8f6f0] lg:bg-transparent">
-        <div className="relative w-full max-w-full min-w-0 h-[220px] sm:h-[28vh] lg:h-[calc(100vh-2rem)] overflow-hidden border border-stone-200">
-          <EventsMapDynamic events={currentEvents} />
-        </div>
-      </aside>
-
-      {/* ── 活動列表 ──────────────────────────────────────────────────────── */}
-      <div className="flex-1 min-w-0">
-      <div className="mb-5 flex items-baseline justify-between">
-        <h3 className="text-xl font-serif tracking-wide text-stone-800">{isFiltering ? '這段期間的精彩活動' : '所有藝文活動'}</h3>
-        <span className="text-stone-400 text-[10px] tracking-[0.2em] uppercase border-b border-stone-300 pb-0.5">{currentEvents.length} 筆</span>
-      </div>
-
-      {/* ── 類型膠囊篩選器 ──────────────────────────────────────────────────── */}
-      <div id="tour-event-type-filter" className="mb-8 relative">
-        {/* 右側漸層：暗示使用者可向右滑動查看更多選項 */}
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#f8f6f0] to-transparent z-10" />
-        <div className="-mx-4 px-4 overflow-x-auto snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex gap-2 w-max min-w-max pb-0.5">
-            {(
-              [
-                { key: 'all',  label: '✨ 全部' },
-                { key: '演出', label: '🎭 演出' },
-                { key: '講座', label: '🎤 講座' },
-                { key: '展覽', label: '🏛️ 展覽' },
-                { key: '工作坊', label: '🛠️ 工作坊' },
-              ] as const
-            ).map(({ key, label }) => (
+          ).map(({ key, label, onClick }) => {
+            const active = activePreset === key;
+            return (
               <button
                 key={key}
-                onClick={() => setViewMode(key)}
+                type="button"
+                onClick={onClick}
                 className={[
-                  'shrink-0 snap-start whitespace-nowrap px-3 py-1.5 rounded-full text-sm tracking-wide border transition-all duration-200 min-h-[36px]',
-                  viewMode === key
-                    ? 'bg-stone-800 text-white border-stone-800'
-                    : 'bg-stone-100 text-stone-500 border-stone-200 hover:border-stone-400 hover:text-stone-700',
+                  'shrink-0 min-h-[44px] px-1 text-[15px] whitespace-nowrap transition-colors border-b-2 -mb-[1px]',
+                  active
+                    ? 'border-[#B85035] text-[#B85035] font-medium'
+                    : 'border-transparent text-[#6E6A63] hover:text-[#1E1D1A]',
                 ].join(' ')}
               >
                 {label}
               </button>
-            ))}
+            );
+          })}
+        </div>
+
+        {/* 地區與類型文字篩選（手機水平滾動、無 emoji、底線標示） */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase shrink-0">
+              地區
+            </span>
+            <div className="flex-1 min-w-0 flex items-center gap-4 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  { key: 'all',      label: '全部' },
+                  { key: 'city',     label: '市區' },
+                  { key: 'sea',      label: '海線' },
+                  { key: 'mountain', label: '山線' },
+                  { key: 'south',    label: '南迴線' },
+                  { key: 'island',   label: '離島' },
+                ] as const
+              ).map(({ key, label }) => {
+                const active = districtFilter === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setDistrictFilter(key)}
+                    className={[
+                      'shrink-0 min-h-[44px] px-1 text-[15px] whitespace-nowrap transition-colors border-b-2',
+                      active
+                        ? 'border-[#B85035] text-[#B85035] font-medium'
+                        : 'border-transparent text-[#6E6A63] hover:text-[#1E1D1A]',
+                    ].join(' ')}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          <div className="hidden sm:block w-px h-5 bg-[rgba(30,29,26,0.10)] shrink-0" />
+
+          <div id="tour-event-type-filter" className="flex items-center gap-3 min-w-0">
+            <span className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase shrink-0">
+              類型
+            </span>
+            <div className="flex-1 min-w-0 flex items-center gap-4 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  { key: 'all',  label: '全部' },
+                  { key: '演出', label: '演出' },
+                  { key: '講座', label: '講座' },
+                  { key: '展覽', label: '展覽' },
+                  { key: '工作坊', label: '工作坊' },
+                ] as const
+              ).map(({ key, label }) => {
+                const active = viewMode === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setViewMode(key)}
+                    className={[
+                      'shrink-0 min-h-[44px] px-1 text-[15px] whitespace-nowrap transition-colors border-b-2',
+                      active
+                        ? 'border-[#B85035] text-[#B85035] font-medium'
+                        : 'border-transparent text-[#6E6A63] hover:text-[#1E1D1A]',
+                    ].join(' ')}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 二、本期編輯焦點 ── */}
+      {featuredEvent && featuredStatus && (
+        <section className="mb-12 bg-[#F2EFE9] border border-[rgba(30,29,26,0.10)] rounded-[2px] p-5 md:p-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-center">
+            <div
+              onClick={() => setSelectedEvent(featuredEvent)}
+              className="md:col-span-5 relative aspect-[4/3] w-full bg-[#FAF8F4] border border-[rgba(30,29,26,0.10)] overflow-hidden cursor-pointer"
+            >
+              {featuredImgUrl && !featuredImgError ? (
+                <Image
+                  src={featuredImgUrl}
+                  alt={featuredEvent.title}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 42vw"
+                  className="object-contain p-2"
+                  onError={() => setFeaturedImgError(true)}
+                />
+              ) : (
+                <TypographicPoster
+                  title={featuredEvent.title}
+                  startDate={featuredStatus.startDate}
+                  endDate={featuredStatus.endDate}
+                  isInvalidDate={featuredStatus.isInvalid}
+                  venueName={featuredEvent.venue_name}
+                />
+              )}
+            </div>
+
+            <div className="md:col-span-7 flex flex-col gap-3">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="font-editorial-mono text-[11px] tracking-[0.2em] text-[#B85035] uppercase font-medium">
+                  本期編輯焦點
+                </span>
+                {featuredStatus.label && (
+                  <span className="text-xs px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]">
+                    {featuredStatus.label}
+                  </span>
+                )}
+              </div>
+
+              <h2 className="font-serif font-bold text-2xl sm:text-3xl text-[#1E1D1A] leading-snug">
+                {featuredEvent.title}
+              </h2>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#6E6A63]">
+                <span className="font-editorial-mono">
+                  {featuredStatus.isInvalid
+                    ? '日期待確認'
+                    : featuredStatus.endDate && featuredStatus.endDate !== featuredStatus.startDate
+                      ? `${formatDateMono(featuredStatus.startDate)} – ${formatDateMono(featuredStatus.endDate)}`
+                      : formatDateMono(featuredStatus.startDate)}
+                </span>
+                {featuredEvent.region && <span>{featuredEvent.region}</span>}
+                <span className="inline-flex items-center gap-1">
+                  <MapPin size={14} />
+                  {featuredEvent.venue_name}
+                </span>
+              </div>
+
+              <p className="text-[15px] text-[#6E6A63] leading-relaxed line-clamp-2">
+                {featuredEvent.description || featuredEvent.long_description || '臺東此時此地的重點藝文展演。'}
+              </p>
+
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedEvent(featuredEvent)}
+                  className="min-h-[44px] px-5 bg-[#B85035] hover:bg-[#9e422b] text-[#FAF8F4] text-sm font-medium rounded-[2px] transition-colors inline-flex items-center gap-1.5"
+                >
+                  <span>閱讀詳情</span>
+                  <ArrowUpRight size={15} />
+                </button>
+                <div className="min-w-[160px]">
+                  <AddItineraryButton event={featuredEvent} />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── 三、活動目錄（左目錄 + 右地圖） ── */}
+      <div className="flex flex-col lg:flex-row-reverse gap-8 lg:items-start w-full">
+        {/* 地圖面板 */}
+        <aside className="w-full min-w-0 lg:w-[360px] lg:flex-shrink-0 lg:sticky lg:top-6">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase">
+              場域分布
+            </span>
+            <span className="font-editorial-mono text-[11px] text-[#6E6A63]">
+              {currentEvents.length} 筆
+            </span>
+          </div>
+          <div className="relative w-full max-w-full min-w-0 h-[220px] sm:h-[280px] lg:h-[calc(100vh-8rem)] overflow-hidden border border-[rgba(30,29,26,0.10)] rounded-[2px] bg-[#F2EFE9]">
+            <EventsMapDynamic events={currentEvents} />
+          </div>
+        </aside>
+
+        {/* 活動目錄 */}
+        <div className="flex-1 min-w-0">
+          <div className="mb-6 pb-3 border-b border-[rgba(30,29,26,0.10)] flex items-baseline justify-between">
+            <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#1E1D1A]">
+              {isFiltering ? '停留期間活動目錄' : '當期活動目錄'}
+            </h2>
+            <span className="font-editorial-mono text-xs text-[#6E6A63]">
+              {currentEvents.length} ITEMS
+            </span>
+          </div>
+
+          {currentEvents.length === 0 ? (
+            <div className="py-16 text-center border border-[rgba(30,29,26,0.10)] bg-[#F2EFE9] rounded-[2px] flex flex-col items-center px-6">
+              <CalendarX className="text-[#6E6A63] mb-3" size={32} />
+              <p className="font-serif text-lg text-[#1E1D1A] mb-1">這段期間暫無符合的活動</p>
+              <p className="text-[15px] text-[#6E6A63]">試著放寬日期區間、地區或活動類型。</p>
+            </div>
+          ) : (
+            <div id="tour-event-grid" className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0">
+              {currentEvents.map((event) => {
+                const isAdded = plannedEvents.some(p => p.id === event.id);
+                return (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    todayStr={TODAY}
+                    tripStart={startDate}
+                    tripEnd={endDate}
+                    isAdded={isAdded}
+                    onQuickAdd={handleQuickAdd}
+                    onOpenDetail={setSelectedEvent}
+                    onMouseEnter={() => setHoveredEventId(event.id)}
+                    onMouseLeave={() => setHoveredEventId(null)}
+                  />
+                );
+              })}
+            </div>
+          )}
+
+          {isFiltering && missedEvents.length > 0 && (
+            <div className="mt-14 pt-8 border-t border-[rgba(30,29,26,0.10)]">
+              <div className="mb-6">
+                <p className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#B85035] uppercase mb-1">
+                  EXTEND YOUR STAY
+                </p>
+                <h3 className="font-serif font-bold text-xl text-[#1E1D1A] mb-1">
+                  若多留幾天，還可以遇見
+                </h3>
+                <p className="text-[15px] text-[#6E6A63]">
+                  離開後 7 日內即將登場的臺東藝文活動。
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0">
+                {missedEvents.map((event) => (
+                  <div key={event.id} className="flex flex-col gap-2">
+                    <EventCard
+                      event={event}
+                      todayStr={TODAY}
+                      tripStart={startDate}
+                      tripEnd={endDate}
+                      onOpenDetail={setSelectedEvent}
+                      onMouseEnter={() => setHoveredEventId(event.id)}
+                      onMouseLeave={() => setHoveredEventId(null)}
+                    />
+                    <button
+                      type="button"
+                      onClick={(e) => handleStayLonger(e, event)}
+                      className="min-h-[44px] w-full border border-[rgba(30,29,26,0.20)] hover:border-[#B85035] text-[#1E1D1A] hover:text-[#B85035] text-sm font-medium rounded-[2px] transition-colors"
+                    >
+                      多留一天並排入此活動
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {currentEvents.length === 0 ? (
-        <div className="py-20 text-center border border-stone-200 flex flex-col items-center mb-12">
-          <CalendarX className="text-stone-300 mb-4" size={40} />
-          <h3 className="text-base font-serif tracking-wide text-stone-500 mb-1">這幾天剛好沒有活動</h3>
-        </div>
-      ) : (
-        <div id="tour-event-grid" className="mb-16">{renderEventGrid(currentEvents)}</div>
-      )}
-
-      {isFiltering && missedEvents.length > 0 && (
-        <div className="mt-12 mb-6">
-          {/* 帶有文字的質感分隔線 */}
-          <div className="relative flex py-5 items-center">
-            <div className="flex-grow border-t border-slate-200" />
-            <span className="flex-shrink-0 mx-4 px-4 py-1.5 flex items-center gap-2 rounded-full bg-teal-50 border border-teal-100 text-teal-700 text-sm font-semibold tracking-wide shadow-sm">
-              <Sparkles size={16} className="text-teal-500 shrink-0" />
-              如果您願意多留幾天...
-            </span>
-            <div className="flex-grow border-t border-slate-200" />
-          </div>
-          <p className="text-center text-slate-500 text-sm font-medium mb-8">
-            就在您預計離開後的幾天內，台東還有這些即將發生的精彩活動。
-          </p>
-          <div className="opacity-90 hover:opacity-100 transition-opacity">{renderMissedEventGrid(missedEvents)}</div>
-        </div>
-      )}
-      </div>{/* end 活動列表 */}
-    </div>
-
-    <EventDetailModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
+      <EventDetailModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
     </>
   );
 }

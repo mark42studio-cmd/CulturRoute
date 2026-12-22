@@ -1,192 +1,215 @@
-﻿import React from 'react';
+﻿'use client';
+
+import React from 'react';
 import Image from 'next/image';
-import { Calendar, MapPin } from 'lucide-react';
+import { MapPin, ArrowUpRight, Plus, Check } from 'lucide-react';
 import type { Event } from '@/types';
+import {
+  isValidPosterUrl,
+  formatDateMono,
+  getEventDateStatus,
+} from '@/lib/eventUtils';
 
 interface EventProps {
   event: Event;
-  /** 游標滑入時通知父層（用於列表 ↔ 地圖連動） */
+  todayStr: string;
+  tripStart?: string;
+  tripEnd?: string;
+  isAdded?: boolean;
+  onQuickAdd?: (e: React.MouseEvent, event: Event) => void;
+  onOpenDetail?: (event: Event) => void;
   onMouseEnter?: () => void;
-  /** 游標滑出時通知父層 */
   onMouseLeave?: () => void;
 }
 
-/** 根據活動標題產生一個穩定的色系索引（0–4），讓每張卡的底色不同但固定 */
-function getTitleColorIndex(title: string): number {
-  let hash = 0;
-  for (let i = 0; i < title.length; i++) {
-    hash = (hash * 31 + title.charCodeAt(i)) & 0xffff;
-  }
-  return hash % 5;
-}
-
-/** 質感預設海報：SVG 背景 + 活動標題大字 */
-const DefaultPoster = ({ title, vibe_tags }: { title: string; vibe_tags: string[] }) => {
-  const palettes = [
-    // 台東海洋藍
-    { from: '#0f4c81', to: '#1a7a9a', accent: '#7ecef0', text: '#e8f6fc' },
-    // 都蘭暮色橙
-    { from: '#7c3600', to: '#c85a00', accent: '#f4a940', text: '#fff8ed' },
-    // 縱谷翠綠
-    { from: '#1a4731', to: '#2e7d52', accent: '#7ec8a4', text: '#edfaf3' },
-    // 原民赭紅
-    { from: '#6b1c1c', to: '#a03030', accent: '#e88c6c', text: '#fdf2ee' },
-    // 太平洋紫暮
-    { from: '#2d1b69', to: '#5b3fa0', accent: '#b39ddb', text: '#f3f0ff' },
-  ];
-  const p = palettes[getTitleColorIndex(title)];
-  // 取第一個 vibe tag 作為副標
-  const tag = vibe_tags?.[0]?.replace(/^#+/, '') ?? '台東藝文';
-  // 取標題前 8 字顯示在海報上
-  const short = title.length > 8 ? title.slice(0, 8) : title;
+/** 獨立刊物風預設海報：和紙淺底 + 1px 細框 + Noto Serif TC 標題 + 等寬日期 */
+export const TypographicPoster = ({
+  title,
+  startDate,
+  endDate,
+  isInvalidDate,
+  venueName,
+}: {
+  title: string;
+  startDate: string;
+  endDate: string;
+  isInvalidDate: boolean;
+  venueName?: string;
+}) => {
+  const dateLine = isInvalidDate
+    ? 'DATE TO BE CONFIRMED'
+    : endDate && endDate !== startDate
+      ? `${formatDateMono(startDate)} — ${formatDateMono(endDate)}`
+      : formatDateMono(startDate);
 
   return (
     <div
-      className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden select-none"
-      style={{ background: `linear-gradient(135deg, ${p.from} 0%, ${p.to} 100%)` }}
+      className="absolute inset-0 bg-[#F2EFE9] p-4 flex flex-col justify-between select-none"
       aria-label={title}
     >
-      {/* 裝飾幾何圓 */}
-      <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 224" preserveAspectRatio="xMidYMid slice" aria-hidden>
-        <circle cx="340" cy="30"  r="90"  fill={p.accent} fillOpacity="0.12" />
-        <circle cx="60"  cy="190" r="70"  fill={p.accent} fillOpacity="0.10" />
-        <circle cx="200" cy="112" r="130" fill="white"    fillOpacity="0.03" />
-        {/* 細格線質感 */}
-        <line x1="0" y1="56"  x2="400" y2="56"  stroke={p.accent} strokeOpacity="0.08" strokeWidth="1" />
-        <line x1="0" y1="168" x2="400" y2="168" stroke={p.accent} strokeOpacity="0.08" strokeWidth="1" />
-      </svg>
+      <div className="h-full w-full border border-[rgba(30,29,26,0.14)] p-4 flex flex-col justify-between bg-[#FAF8F4]/60">
+        <div className="flex items-center justify-between gap-2 border-b border-[rgba(30,29,26,0.10)] pb-2">
+          <span className="font-editorial-mono text-[10px] tracking-[0.18em] text-[#6E6A63] uppercase">
+            TAITUNG ARCHIVE
+          </span>
+          <span className="font-editorial-mono text-[11px] text-[#6E6A63]">
+            {dateLine}
+          </span>
+        </div>
 
-      {/* 主文字區 */}
-      <div className="relative z-10 flex flex-col items-center gap-2 px-6 text-center">
-        <span
-          className="font-black leading-tight tracking-tight"
-          style={{ color: p.text, fontSize: 'clamp(1.4rem, 4vw, 2rem)', textShadow: '0 2px 8px rgba(0,0,0,0.4)' }}
-        >
-          {short}
-        </span>
-        <span
-          className="text-xs font-semibold tracking-[0.2em] uppercase px-3 py-1 rounded-full"
-          style={{ background: `${p.accent}30`, color: p.accent, border: `1px solid ${p.accent}60` }}
-        >
-          {tag}
-        </span>
+        <div className="my-auto py-3">
+          <p className="font-serif font-bold text-lg sm:text-xl text-[#1E1D1A] leading-snug line-clamp-3">
+            {title}
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 border-t border-[rgba(30,29,26,0.10)] pt-2">
+          <span className="text-xs text-[#6E6A63] truncate">
+            {venueName || '臺東'}
+          </span>
+          <span className="font-editorial-mono text-[10px] tracking-[0.16em] text-[#6E6A63] uppercase shrink-0">
+            CULTUREROUTE.TW
+          </span>
+        </div>
       </div>
-
-      {/* 底部品牌水印 */}
-      <span
-        className="absolute bottom-3 right-4 text-[10px] font-bold tracking-widest uppercase opacity-40"
-        style={{ color: p.text }}
-      >
-        CultureRoute
-      </span>
     </div>
   );
 };
 
-const EventCard = ({ event, onMouseEnter, onMouseLeave }: EventProps) => {
+const EventCard = ({
+  event,
+  todayStr,
+  tripStart,
+  tripEnd,
+  isAdded = false,
+  onQuickAdd,
+  onOpenDetail,
+  onMouseEnter,
+  onMouseLeave,
+}: EventProps) => {
   const rawImageUrl = event.image_captured || event.engagement_metrics?.image_captured;
-  const imageUrl = rawImageUrl ? encodeURI(rawImageUrl) : null;
+  const isSafeUrl = isValidPosterUrl(rawImageUrl);
+  const imageUrl = isSafeUrl && rawImageUrl ? encodeURI(rawImageUrl) : null;
   const [imgError, setImgError] = React.useState(false);
 
-  // 在 render 前攔截明確是 HTML 頁面而非圖檔的 URL
-  // facebook.com/photo、/photos、/permalink、/story 等都是頁面連結，無法當 <img src>
-  // fbcdn.net 才是真正的圖片 CDN，允許通過
-  const isFbPageUrl = imageUrl != null && (
-    /facebook\.com\/(photo|photos|permalink\.php|story)/.test(imageUrl) ||
-    (imageUrl.includes('facebook.com') && !imageUrl.includes('fbcdn.net'))
-  );
+  const showDefault = !imageUrl || imgError;
+  const dateStatus = getEventDateStatus(event, todayStr, tripStart, tripEnd);
 
-  const showDefault = !imageUrl || imgError || isFbPageUrl;
+  const dateDisplay = dateStatus.isInvalid
+    ? '日期待確認'
+    : dateStatus.endDate && dateStatus.endDate !== dateStatus.startDate
+      ? `${formatDateMono(dateStatus.startDate)} – ${formatDateMono(dateStatus.endDate)}`
+      : formatDateMono(dateStatus.startDate);
+
+  const hasCoords = typeof event.latitude === 'number' && typeof event.longitude === 'number';
 
   return (
-    <div
-      className="flex flex-col h-full w-full min-w-0 bg-white rounded-3xl relative group overflow-hidden shadow-sm hover:shadow-2xl hover:-translate-y-1 transition-all duration-500 ease-in-out"
+    <article
+      className="flex flex-col h-full w-full min-w-0 bg-[#FAF8F4] border border-[rgba(30,29,26,0.10)] rounded-[2px] hover:border-[rgba(30,29,26,0.35)] transition-colors cursor-pointer"
+      onClick={() => onOpenDetail?.(event)}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-
-      {/* ── 圖片區：固定高度，不壓縮 ── */}
-      <div className="relative h-56 shrink-0 w-full overflow-hidden rounded-t-3xl bg-stone-900">
+      {/* ── 海報框：尊重原比例不裁切（aspect-[4/3] + object-contain 搭配 #F2EFE9 襯底） ── */}
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2EFE9] border-b border-[rgba(30,29,26,0.10)]">
         {!showDefault && imageUrl ? (
           <Image
             src={imageUrl}
             alt={event.title}
             fill
-            className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            className="object-contain p-2"
+            sizes="(max-width: 768px) 100vw, 50vw"
             onError={() => setImgError(true)}
           />
         ) : (
-          <DefaultPoster title={event.title} vibe_tags={event.vibe_tags} />
+          <TypographicPoster
+            title={event.title}
+            startDate={dateStatus.startDate}
+            endDate={dateStatus.endDate}
+            isInvalidDate={dateStatus.isInvalid}
+            venueName={event.venue_name}
+          />
         )}
-
-        {/* 底部漸層 */}
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
-
-        {/* 右上角徽章（absolute 僅在圖片容器內） */}
-        <div className="absolute top-3 right-3 flex flex-col gap-1.5 items-end">
-{event.is_free && (
-            <div className="bg-teal-800/90 backdrop-blur-sm text-white px-2.5 py-0.5 text-[10px] font-medium tracking-wider">
-              免費
-            </div>
-          )}
-        </div>
       </div>
 
-      {/* ── 內容區：純正 flex-col，用 gap 分隔，絕不使用 absolute ── */}
+      {/* ── 目錄內容區 ── */}
       <div className="flex flex-col flex-1 p-5 gap-3">
-
-        {/* 標籤：膠囊狀 */}
-        <div className="flex flex-wrap gap-2">
-          {event.vibe_tags?.map((tag) => (
-            <span key={tag} className="px-3 py-1 rounded-full bg-stone-50 border border-stone-100 text-stone-500 text-xs tracking-wide">
-              {tag.replace(/^#+/, '')}
-            </span>
-          ))}
+        {/* 日期 + 停留期間狀態標記 */}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className="font-editorial-mono text-[13px] text-[#6E6A63]">
+            {dateDisplay}
+          </span>
+          <div className="flex items-center gap-2">
+            {dateStatus.isInvalid ? (
+              <span className="text-xs px-2 py-0.5 border border-[rgba(30,29,26,0.18)] text-[#6E6A63] rounded-[2px]">
+                日期待確認
+              </span>
+            ) : dateStatus.label ? (
+              <span className="text-xs font-medium px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]">
+                {dateStatus.label}
+              </span>
+            ) : null}
+            {event.region && (
+              <span className="text-xs text-[#6E6A63]">{event.region}</span>
+            )}
+          </div>
         </div>
 
         {/* 標題 */}
-        <h3 className="text-xl font-serif font-bold text-stone-800 leading-snug line-clamp-2 break-words group-hover:text-teal-800 transition-colors">
+        <h3 className="font-serif font-bold text-[19px] text-[#1E1D1A] leading-snug line-clamp-2 break-words">
           {event.title}
         </h3>
 
-        {/* 內文 */}
-        <p className="text-sm text-stone-600 line-clamp-2 leading-relaxed">
-          {event.description}
+        {/* 摘要：內文字級 >= 15px */}
+        <p className="text-[15px] text-[#6E6A63] line-clamp-2 leading-relaxed">
+          {event.description || event.long_description || '臺東藝文展演活動。'}
         </p>
 
-        {/* 底部 Meta：日期 + 地點，推到卡片最下方 */}
-        <div className="mt-auto pt-4 border-t border-stone-200 space-y-2">
-          <div className="flex items-center text-stone-400 text-xs gap-2">
-            <Calendar size={12} className="shrink-0" />
-            {event.end_date ? (
-              <span>
-                {new Date(event.start_time).toLocaleDateString('zh-TW', { month: 'long', day: 'numeric' })}
-                {' – '}
-                {new Date(event.end_date).toLocaleDateString('zh-TW', { month: 'long', day: 'numeric' })}
-              </span>
-            ) : (
-              <span>{new Date(event.start_time).toLocaleDateString('zh-TW', { month: 'long', day: 'numeric' })}</span>
+        {/* 底部場地與操作 */}
+        <div className="mt-auto pt-4 border-t border-[rgba(30,29,26,0.10)] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 min-w-0 text-[13px] text-[#6E6A63]">
+            <MapPin size={14} className="shrink-0 text-[#6E6A63]" />
+            <span className="truncate">{event.venue_name}</span>
+            {!hasCoords && (
+              <span className="shrink-0 text-[11px] text-[#6E6A63]/70">（未標座標）</span>
             )}
           </div>
-          <div className="flex items-center text-stone-400 text-xs gap-2">
-            {(() => {
-              const hasCoords = typeof event.latitude === 'number' && typeof event.longitude === 'number';
-              return (
-                <>
-                  <MapPin size={12} className={`shrink-0 ${hasCoords ? '' : 'text-stone-300'}`} />
-                  <span className="line-clamp-1 flex-1">{event.venue_name}</span>
-                  {!hasCoords && (
-                    <span className="shrink-0 text-[10px] text-stone-300 italic">尚無地圖標記</span>
-                  )}
-                </>
-              );
-            })()}
+
+          <div className="flex items-center gap-2 shrink-0">
+            {onQuickAdd && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onQuickAdd(e, event);
+                }}
+                aria-label={isAdded ? '已加入我的路線' : '加入我的路線'}
+                className={[
+                  'min-h-[44px] px-3 text-xs font-medium rounded-[2px] border transition-colors flex items-center gap-1',
+                  isAdded
+                    ? 'bg-[#B85035] border-[#B85035] text-[#FAF8F4]'
+                    : 'bg-[#FAF8F4] border-[rgba(30,29,26,0.20)] text-[#1E1D1A] hover:border-[#B85035] hover:text-[#B85035]',
+                ].join(' ')}
+              >
+                {isAdded ? <Check size={14} /> : <Plus size={14} />}
+                <span>{isAdded ? '已加入' : '加入路線'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenDetail?.(event);
+              }}
+              className="min-h-[44px] px-2.5 text-xs font-medium text-[#1E1D1A] hover:text-[#B85035] transition-colors flex items-center gap-1"
+            >
+              <span>閱讀詳情</span>
+              <ArrowUpRight size={14} />
+            </button>
           </div>
         </div>
-
       </div>
-    </div>
+    </article>
   );
 };
 

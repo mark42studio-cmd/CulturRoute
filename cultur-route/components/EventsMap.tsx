@@ -97,16 +97,16 @@ export default function EventsMap({ events }: { events: Event[] }) {
                       width:           '36px',
                       height:          '36px',
                       borderRadius:    '50%',
-                      backgroundColor: isOpen ? '#f97316' : '#1e3a5f',
-                      color:           '#ffffff',
-                      fontWeight:      700,
+                      backgroundColor: isOpen ? '#B85035' : '#1E1D1A',
+                      color:           '#FAF8F4',
+                      fontWeight:      600,
                       fontSize:        '13px',
                       display:         'flex',
                       alignItems:      'center',
                       justifyContent:  'center',
                       boxShadow:       isOpen
-                        ? '0 0 0 4px rgba(249,115,22,0.35), 0 4px 12px rgba(0,0,0,0.3)'
-                        : '0 0 0 4px rgba(30,58,95,0.25), 0 4px 12px rgba(0,0,0,0.25)',
+                        ? '0 0 0 4px rgba(184,80,53,0.28), 0 4px 10px rgba(30,29,26,0.25)'
+                        : '0 0 0 3px rgba(30,29,26,0.18), 0 2px 8px rgba(30,29,26,0.20)',
                       cursor:          'pointer',
                       userSelect:      'none',
                       transform:       isOpen ? 'scale(1.12)' : 'scale(1)',
@@ -150,13 +150,13 @@ export default function EventsMap({ events }: { events: Event[] }) {
                         width:           '32px',
                         height:          '32px',
                         borderRadius:    '50%',
-                        backgroundColor: isActive ? '#f97316' : '#2563eb',
+                        backgroundColor: isActive ? '#B85035' : '#1E1D1A',
                         display:         'flex',
                         alignItems:      'center',
                         justifyContent:  'center',
                         boxShadow:       isActive
-                          ? '0 0 0 4px rgba(253,186,116,0.6), 0 6px 16px rgba(249,115,22,0.5)'
-                          : '0 2px 8px rgba(0,0,0,0.25)',
+                          ? '0 0 0 4px rgba(184,80,53,0.28), 0 4px 12px rgba(184,80,53,0.35)'
+                          : '0 2px 6px rgba(30,29,26,0.25)',
                         transition:      'background-color 0.3s, box-shadow 0.3s',
                       }}
                     >
@@ -170,7 +170,7 @@ export default function EventsMap({ events }: { events: Event[] }) {
                       marginTop:   '-1px',
                       borderLeft:  '4px solid transparent',
                       borderRight: '4px solid transparent',
-                      borderTop:   `6px solid ${isActive ? '#f97316' : '#2563eb'}`,
+                      borderTop:   `6px solid ${isActive ? '#B85035' : '#1E1D1A'}`,
                       transition:  'border-top-color 0.3s',
                     }} />
                   </div>
@@ -218,7 +218,7 @@ export default function EventsMap({ events }: { events: Event[] }) {
                       {sole.title}
                     </p>
                     {sole.venue_name && (
-                      <p style={{ fontSize: '11px', color: '#64748b', marginBottom: '8px' }}>📍 {sole.venue_name}</p>
+                      <p style={{ fontSize: '11px', color: '#6E6A63', marginBottom: '8px' }}>{sole.venue_name}</p>
                     )}
                     {(sole.description || sole.long_description) && (
                       <p style={{ fontSize: '11px', color: '#475569', lineHeight: 1.5, marginBottom: '10px', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -227,9 +227,9 @@ export default function EventsMap({ events }: { events: Event[] }) {
                     )}
                     <a
                       href={`/event/${sole.id}`}
-                      style={{ fontSize: '12px', color: '#0d9488', fontWeight: 600, textDecoration: 'none' }}
+                      style={{ fontSize: '12px', color: '#B85035', fontWeight: 600, textDecoration: 'none' }}
                     >
-                      查看詳情 →
+                      閱讀詳情 →
                     </a>
                   </div>
                 </InfoWindow>

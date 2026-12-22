@@ -86,9 +86,9 @@ export default function ReportIssueModal() {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="text-center px-6 py-2.5 rounded-full border border-stone-300 text-stone-500 hover:bg-stone-100 text-sm tracking-wide transition-all duration-300"
+        className="min-h-[44px] text-center px-5 py-2.5 rounded-[2px] border border-[rgba(30,29,26,0.18)] text-[#6E6A63] hover:text-[#1E1D1A] hover:border-[rgba(30,29,26,0.35)] text-sm tracking-wide transition-colors"
       >
-        🔧 活動有問題 我要報修
+        資料勘誤回報
       </button>
 
       {isOpen && (

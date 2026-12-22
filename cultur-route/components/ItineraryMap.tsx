@@ -19,37 +19,37 @@ const geocodeCache = new Map<string, { lat: number; lng: number } | null>();
 
 const TAITUNG_CENTER = { lat: 22.75, lng: 121.15 };
 
-// Google Maps "Silver" 藝文質感主題
+// 暖色和紙低彩度地圖主題
 const SILVER_STYLE = [
-  { elementType: 'geometry',              stylers: [{ color: '#f5f5f5' }] },
+  { elementType: 'geometry',              stylers: [{ color: '#FAF8F4' }] },
   { elementType: 'labels.icon',           stylers: [{ visibility: 'off' }] },
-  { elementType: 'labels.text.fill',      stylers: [{ color: '#616161' }] },
-  { elementType: 'labels.text.stroke',    stylers: [{ color: '#f5f5f5' }] },
-  { featureType: 'administrative.land_parcel', elementType: 'labels.text.fill', stylers: [{ color: '#bdbdbd' }] },
-  { featureType: 'poi',                   elementType: 'geometry',            stylers: [{ color: '#eeeeee' }] },
-  { featureType: 'poi',                   elementType: 'labels.text.fill',    stylers: [{ color: '#757575' }] },
-  { featureType: 'poi.park',              elementType: 'geometry',            stylers: [{ color: '#e5e5e5' }] },
-  { featureType: 'poi.park',              elementType: 'labels.text.fill',    stylers: [{ color: '#9e9e9e' }] },
-  { featureType: 'road',                  elementType: 'geometry',            stylers: [{ color: '#ffffff' }] },
-  { featureType: 'road.arterial',         elementType: 'labels.text.fill',    stylers: [{ color: '#757575' }] },
-  { featureType: 'road.highway',          elementType: 'geometry',            stylers: [{ color: '#dadada' }] },
-  { featureType: 'road.highway',          elementType: 'labels.text.fill',    stylers: [{ color: '#616161' }] },
-  { featureType: 'road.local',            elementType: 'labels.text.fill',    stylers: [{ color: '#9e9e9e' }] },
-  { featureType: 'transit.line',          elementType: 'geometry',            stylers: [{ color: '#e5e5e5' }] },
-  { featureType: 'transit.station',       elementType: 'geometry',            stylers: [{ color: '#eeeeee' }] },
-  { featureType: 'water',                 elementType: 'geometry',            stylers: [{ color: '#c9c9c9' }] },
-  { featureType: 'water',                 elementType: 'labels.text.fill',    stylers: [{ color: '#9e9e9e' }] },
+  { elementType: 'labels.text.fill',      stylers: [{ color: '#6E6A63' }] },
+  { elementType: 'labels.text.stroke',    stylers: [{ color: '#FAF8F4' }] },
+  { featureType: 'administrative.land_parcel', elementType: 'labels.text.fill', stylers: [{ color: '#9a948a' }] },
+  { featureType: 'poi',                   elementType: 'geometry',            stylers: [{ color: '#F2EFE9' }] },
+  { featureType: 'poi',                   elementType: 'labels.text.fill',    stylers: [{ color: '#6E6A63' }] },
+  { featureType: 'poi.park',              elementType: 'geometry',            stylers: [{ color: '#EAE5DC' }] },
+  { featureType: 'poi.park',              elementType: 'labels.text.fill',    stylers: [{ color: '#6E6A63' }] },
+  { featureType: 'road',                  elementType: 'geometry',            stylers: [{ color: '#FFFFFF' }] },
+  { featureType: 'road.arterial',         elementType: 'labels.text.fill',    stylers: [{ color: '#6E6A63' }] },
+  { featureType: 'road.highway',          elementType: 'geometry',            stylers: [{ color: '#E5DFD3' }] },
+  { featureType: 'road.highway',          elementType: 'labels.text.fill',    stylers: [{ color: '#1E1D1A' }] },
+  { featureType: 'road.local',            elementType: 'labels.text.fill',    stylers: [{ color: '#6E6A63' }] },
+  { featureType: 'transit.line',          elementType: 'geometry',            stylers: [{ color: '#EAE5DC' }] },
+  { featureType: 'transit.station',       elementType: 'geometry',            stylers: [{ color: '#F2EFE9' }] },
+  { featureType: 'water',                 elementType: 'geometry',            stylers: [{ color: '#E3DED4' }] },
+  { featureType: 'water',                 elementType: 'labels.text.fill',    stylers: [{ color: '#6E6A63' }] },
 ];
 
-// 使用者自訂 Pin：帶序號的藍色圓形圖示（SVG Data URI）
+// 使用者自訂 Pin：日曬陶紅帶序號圖示（SVG Data URI）
 function makeNumberedIcon(num: number): string {
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40">
       <path d="M16 0C7.163 0 0 7.163 0 16c0 10.5 16 24 16 24S32 26.5 32 16C32 7.163 24.837 0 16 0z"
-            fill="#2563eb"/>
-      <circle cx="16" cy="16" r="10" fill="white"/>
-      <text x="16" y="21" text-anchor="middle" font-family="Arial,sans-serif"
-            font-size="${num > 9 ? '10' : '12'}" font-weight="bold" fill="#2563eb">${num}</text>
+            fill="#B85035"/>
+      <circle cx="16" cy="16" r="10" fill="#FAF8F4"/>
+      <text x="16" y="21" text-anchor="middle" font-family="monospace"
+            font-size="${num > 9 ? '10' : '12'}" font-weight="bold" fill="#B85035">${num}</text>
     </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}`;
 }
@@ -629,7 +629,7 @@ export default function ItineraryMap({ events, selectedEventId, onLegDurationsCh
               directions={directions}
               options={{
                 suppressMarkers: true,
-                polylineOptions: { strokeColor: '#2563eb', strokeWeight: 4, strokeOpacity: 0.75 },
+                polylineOptions: { strokeColor: '#B85035', strokeWeight: 3.5, strokeOpacity: 0.85 },
               }}
             />
           )}

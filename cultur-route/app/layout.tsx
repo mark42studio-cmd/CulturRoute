@@ -1,27 +1,30 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono, Noto_Serif_TC } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { JetBrains_Mono, Noto_Sans_TC, Noto_Serif_TC } from "next/font/google";
 import Image from "next/image";
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { Toaster } from 'sonner';
 import "./globals.css";
 import ItinerarySidebar from '@/components/ItinerarySidebar';
 import BottomNav from '@/components/BottomNav';
-// import ClientUIWrapper from '@/components/ClientUIWrapper'; // [ISOLATION TEST]
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const notoSansTC = Noto_Sans_TC({
+  variable: "--font-noto-sans-tc",
   subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  display: "swap",
 });
 
 const notoSerifTC = Noto_Serif_TC({
   variable: "--font-noto-serif-tc",
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["600", "700"],
   display: "swap",
 });
 
@@ -73,7 +76,6 @@ export const metadata: Metadata = {
     icon: "/icon.png",
     apple: "/apple-icon.png",
   },
-  themeColor: "#1e3a5f",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -97,14 +99,18 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#FAF8F4",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-TW" className={`${geistSans.variable} ${geistMono.variable} ${notoSerifTC.variable} h-full antialiased w-full max-w-full overflow-x-hidden`}>
-      <body className="w-full max-w-full min-h-full flex flex-col overflow-x-hidden">
+    <html lang="zh-TW" className={`${notoSansTC.variable} ${jetbrainsMono.variable} ${notoSerifTC.variable} h-full antialiased w-full max-w-full overflow-x-hidden`}>
+      <body className="w-full max-w-full min-h-full flex flex-col overflow-x-hidden bg-[#FAF8F4] text-[#1E1D1A]">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

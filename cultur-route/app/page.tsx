@@ -2,33 +2,28 @@
 import EventBrowser from '@/components/EventBrowser';
 import ReportIssueModal from '@/components/ReportIssueModal';
 import SubmitEventModal from '@/components/SubmitEventModal';
+import { dateOnlyTaipei, dedupeEvents } from '@/lib/eventUtils';
 import type { Event } from '@/types';
 
 export const revalidate = 60;
 
-// --- [DEBUG] 環境變數存在性檢查 ---
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  console.error('[Supabase Init] 環境變數遺失:', {
-    NEXT_PUBLIC_SUPABASE_URL: SUPABASE_URL ? '✅ 存在' : '❌ 未定義',
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: SUPABASE_ANON_KEY ? '✅ 存在' : '❌ 未定義',
-  });
-}
 
 const supabase = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!);
-
-const toTaipeiDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
 
 function filterUpcoming(events: Event[]): Event[] {
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
   return events.filter(event => {
+    const eStart = dateOnlyTaipei(event.start_time);
     const effectiveEnd =
       event.end_date ??
-      (event.end_time  ? toTaipeiDate(event.end_time)  : null) ??
-      (event.start_time ? toTaipeiDate(event.start_time) : null);
-    return effectiveEnd === null || effectiveEnd >= today;
+      (event.end_time ? dateOnlyTaipei(event.end_time) : null) ??
+      eStart;
+    if (!effectiveEnd) return true;
+    // 若起迄矛盾（結束早於開始），保留並交由前端標記「日期待確認」
+    if (eStart && effectiveEnd < eStart) return eStart >= today;
+    return effectiveEnd >= today;
   });
 }
 
@@ -46,28 +41,42 @@ export default async function Home() {
       details: error.details,
       hint: error.hint,
     });
-    return <div className="p-10 text-red-500">哎呀，載入活動失敗了... (錯誤代碼: {error.code ?? 'unknown'})</div>;
+    return (
+      <div className="min-h-screen bg-[#FAF8F4] px-6 py-16 text-[#B85035] font-sans text-[15px]">
+        活動資料暫時無法載入（錯誤代碼：{error.code || '連線異常'}）
+      </div>
+    );
   }
 
-  const upcomingEvents = filterUpcoming(events ?? []);
+  const upcomingEvents = dedupeEvents(filterUpcoming(events ?? []));
 
   return (
-    <main className="w-full min-h-screen max-w-7xl mx-auto px-4 pt-12 pb-28 md:pb-12 bg-[#f8f6f0] overflow-x-hidden">
-      <header id="tour-home-header" className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-800 mb-2 break-words">
-          CultureRoute 臺東藝文 - 你若來台東
-          <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full ml-3 align-middle font-normal tracking-normal">測試版</span>
+    <main className="w-full min-h-screen max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-28 md:pb-16 bg-[#FAF8F4] text-[#1E1D1A] overflow-x-hidden">
+      {/* ── 刊頭：左對齊獨立藝文刊物標頭 ── */}
+      <header id="tour-home-header" className="mb-8 pb-6 border-b border-[rgba(30,29,26,0.10)]">
+        <p className="font-editorial-mono text-[11px] tracking-[0.22em] text-[#6E6A63] uppercase mb-2">
+          CULTUREROUTE.TW · TAITUNG
+        </p>
+        <h1 className="font-serif font-bold text-3xl sm:text-4xl text-[#1E1D1A] tracking-wide mb-2 break-words">
+          你若來台東
         </h1>
-        <p className="text-slate-500 text-lg">探索此時此地的文化路徑</p>
+        <p className="text-[15px] text-[#6E6A63] leading-relaxed">
+          探索此時此地的文化路徑
+        </p>
       </header>
 
       <EventBrowser initialEvents={upcomingEvents} />
 
-      {/* 上架/報修入口：置於頁尾，不干擾核心瀏覽動線 */}
-      <div id="tour-action-buttons" className="mt-12 pt-8 border-t border-stone-200 flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-        <SubmitEventModal />
-        <ReportIssueModal />
-      </div>
+      {/* ── 刊尾：投件／報修與版權 ── */}
+      <footer className="mt-14 pt-8 border-t border-[rgba(30,29,26,0.10)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div id="tour-action-buttons" className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <SubmitEventModal />
+          <ReportIssueModal />
+        </div>
+        <p className="font-editorial-mono text-[11px] tracking-[0.2em] text-[#6E6A63] uppercase">
+          CULTUREROUTE.TW
+        </p>
+      </footer>
     </main>
   );
 }

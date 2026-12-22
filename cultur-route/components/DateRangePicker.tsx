@@ -35,18 +35,18 @@ function RangeDayButton({ modifiers, ...props }: DayButtonProps) {
   let extra: string;
 
   if (modifiers.range_start || modifiers.range_end || modifiers.selected) {
-    extra = 'bg-stone-900 text-white hover:bg-stone-800 cursor-pointer';
+    extra = 'bg-[#B85035] text-[#FAF8F4] hover:bg-[#9e422b] cursor-pointer';
   } else if (modifiers.range_middle) {
-    extra = 'bg-transparent text-stone-900 hover:bg-stone-200 cursor-pointer rounded-none';
+    extra = 'bg-transparent text-[#1E1D1A] hover:bg-[#F2EFE9] cursor-pointer rounded-none';
   } else if (modifiers.disabled) {
-    extra = 'text-stone-300 cursor-not-allowed';
+    extra = 'text-[#6E6A63]/40 cursor-not-allowed';
   } else if (modifiers.outside) {
-    extra = 'text-stone-300 opacity-50 cursor-pointer';
+    extra = 'text-[#6E6A63]/40 opacity-50 cursor-pointer';
   } else if (modifiers.today) {
     extra =
-      'font-bold underline decoration-stone-300 underline-offset-4 hover:bg-stone-100 cursor-pointer text-stone-900';
+      'font-bold underline decoration-[#B85035] underline-offset-4 hover:bg-[#F2EFE9] cursor-pointer text-[#1E1D1A]';
   } else {
-    extra = 'hover:bg-stone-100 text-stone-800 cursor-pointer';
+    extra = 'hover:bg-[#F2EFE9] text-[#1E1D1A] cursor-pointer';
   }
 
   return <button {...props} className={`${base} ${extra}`} />;
@@ -135,18 +135,19 @@ export default function DateRangePicker({ startDate, endDate, onSelect }: Props)
     format(range.from, 'yyyy-MM-dd') !== format(range.to, 'yyyy-MM-dd')
   );
 
-  const gradientR = '[background:linear-gradient(to_right,transparent_50%,var(--color-stone-100,#f5f5f4)_50%)]';
-  const gradientL = '[background:linear-gradient(to_left,transparent_50%,var(--color-stone-100,#f5f5f4)_50%)]';
+  const gradientR = '[background:linear-gradient(to_right,transparent_50%,#F2EFE9_50%)]';
+  const gradientL = '[background:linear-gradient(to_left,transparent_50%,#F2EFE9_50%)]';
 
   return (
     <div ref={containerRef} className="relative w-full">
       {/* ── Trigger Button ── */}
       <button
+        type="button"
         onClick={openPicker}
-        className="w-full bg-white border border-stone-200 rounded-xl px-4 py-3 text-left flex items-center gap-3 shadow-sm hover:border-stone-300 transition-colors"
+        className="w-full min-h-[44px] bg-[#FAF8F4] border border-[rgba(30,29,26,0.18)] rounded-[2px] px-4 py-2.5 text-left flex items-center gap-3 hover:border-[#B85035] transition-colors"
       >
-        <CalendarDays size={16} className="text-stone-400 shrink-0" />
-        <span className={`text-sm ${hasSelection ? 'text-stone-800' : 'text-stone-400'}`}>
+        <CalendarDays size={16} className="text-[#6E6A63] shrink-0" />
+        <span className={`text-sm font-editorial-mono ${hasSelection ? 'text-[#1E1D1A]' : 'text-[#6E6A63]'}`}>
           {formatLabel(range?.from, range?.to)}
         </span>
       </button>
@@ -163,26 +164,26 @@ export default function DateRangePicker({ startDate, endDate, onSelect }: Props)
             disabled={{ before: new Date() }}
             components={{ DayButton: RangeDayButton }}
             classNames={{
-              root: 'bg-white p-5 rounded-2xl shadow-xl border border-stone-100 font-sans select-none',
+              root: 'bg-[#FAF8F4] p-5 rounded-[2px] shadow-lg border border-[rgba(30,29,26,0.15)] font-sans select-none',
               months: 'flex',
               month: '',
               month_caption: 'flex items-center justify-between mb-4',
-              caption_label: 'text-sm font-semibold text-stone-800 tracking-wide',
+              caption_label: 'text-sm font-semibold text-[#1E1D1A] tracking-wide',
               nav: 'flex items-center gap-1',
               button_previous:
-                'w-8 h-8 flex items-center justify-center rounded-full hover:bg-stone-100 text-stone-500 hover:text-stone-800 transition-colors',
+                'w-9 h-9 flex items-center justify-center rounded-[2px] hover:bg-[#F2EFE9] text-[#6E6A63] hover:text-[#1E1D1A] transition-colors',
               button_next:
-                'w-8 h-8 flex items-center justify-center rounded-full hover:bg-stone-100 text-stone-500 hover:text-stone-800 transition-colors',
+                'w-9 h-9 flex items-center justify-center rounded-[2px] hover:bg-[#F2EFE9] text-[#6E6A63] hover:text-[#1E1D1A] transition-colors',
               weekdays: 'flex',
               weekday:
-                'w-9 h-8 flex items-center justify-center text-[11px] text-stone-400 font-medium tracking-wider',
+                'w-9 h-8 flex items-center justify-center text-[11px] text-[#6E6A63] font-medium tracking-wider',
               weeks: '',
               week: 'flex mt-1',
               day: 'h-9 w-9 relative flex items-center justify-center',
               day_button: '',
               range_start: hasMultiDay ? gradientR : '',
               range_end:   hasMultiDay ? gradientL : '',
-              range_middle: 'bg-stone-100',
+              range_middle: 'bg-[#F2EFE9]',
               outside: '',
               disabled: '',
               today: '',

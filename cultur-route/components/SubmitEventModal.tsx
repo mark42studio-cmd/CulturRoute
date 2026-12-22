@@ -25,9 +25,9 @@ export default function SubmitEventModal() {
       <button
         id="tour-submit-event-btn"
         onClick={() => setIsOpen(true)}
-        className="text-center px-6 py-2.5 rounded-full bg-amber-700 hover:bg-amber-800 text-white text-sm tracking-wide shadow-md transition-all duration-300"
+        className="min-h-[44px] text-center px-5 py-2.5 rounded-[2px] border border-[rgba(30,29,26,0.25)] bg-[#FAF8F4] hover:border-[#B85035] hover:text-[#B85035] text-[#1E1D1A] text-sm font-medium tracking-wide transition-colors"
       >
-        🎊 我有活動想要上架
+        活動投稿上架
       </button>
 
       {isOpen && (

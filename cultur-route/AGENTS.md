@@ -18,6 +18,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
   - `backend/scraper.py` 將臺東縣立圖書館網址從失效的 `library.taitung.gov.tw` 更新為 `https://libwww.ccl.ttct.edu.tw/mp.asp?mp=10`。
 
 - **排程頻率調整**：依需求將 `.github/workflows/daily-scraper.yml` 調整為每 3 天台灣時間 02:00 執行一次（`cron: "0 18 */3 * *"`）。
+- **全面改版為獨立藝文刊物風（Editorial Pocket Magazine）**：
+  - 統一全站色票（`#FAF8F4` 和紙暖白、`#F2EFE9` 淺紙襯底、`#1E1D1A` 炭墨黑、`#6E6A63` 溫柔灰、`#B85035` 日曬陶紅、`1px` 細線）與字體（`Noto Serif TC`、`Noto Sans TC`、`JetBrains Mono`），移除所有 emoji、高飽和漸層與圓角膠囊。
+  - 首頁重構為「刊頭 + 我在臺東的日期快速選單 + 本期編輯焦點 + 雙欄活動目錄 + 場域分布圖」；海報改為 `aspect-[4/3] + object-contain` 完整呈現，無圖／失效網址改用刊物排印預設海報。
+  - 修正 `_next/image` 400（過濾 `.aspx`/HTML 頁與 `encrypted-tbn` 低畫質縮圖）、新增日期矛盾標示「日期待確認」、前端 `dedupeEvents()` 去重、`/itinerary` 同步刊物化＋手機底部「我的路線（N）」固定條，並修正 `culturroute.tw` 拼字為 `CULTUREROUTE.TW`。
+  - 完成 `next build` 與 `1440×900`／`390×844` 實測驗證（無橫向溢出、0 筆 `_next/image` 400）。
 
 ### 2026-12-21（Antigravity）
 **爬蟲 Gemini API 錯誤處理、跨年修正與三層去重強化**
