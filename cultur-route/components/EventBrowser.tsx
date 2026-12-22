@@ -22,6 +22,7 @@ import {
   dedupeEvents,
 } from '@/lib/eventUtils';
 import { buildAgodaUrl, addOneDay } from '@/lib/agoda';
+import { CURATED_FEATURE_OVERRIDE } from '@/lib/curatedFeature';
 
 const EventsMapDynamic = dynamic(() => import('@/components/EventsMap'), {
   ssr: false,
@@ -76,7 +77,13 @@ function getEventKind(event: Event): string {
   return '藝文活動';
 }
 
-export default function EventBrowser({ initialEvents }: { initialEvents: Event[] }) {
+export default function EventBrowser({
+  initialEvents,
+  archivedEvents = [],
+}: {
+  initialEvents: Event[];
+  archivedEvents?: Event[];
+}) {
   const {
     tripStartDate: startDate,
     tripEndDate: endDate,
@@ -93,6 +100,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
   const [viewMode, setViewMode] = useState<'all' | '演出' | '講座' | '展覽' | '工作坊'>('all');
   const [districtFilter, setDistrictFilter] = useState<'all' | 'city' | 'sea' | 'mountain' | 'south' | 'island'>('all');
   const [openEventId, setOpenEventId] = useState<string | null>(null);
+  const [showArchive, setShowArchive] = useState(false);
 
   const TODAY = useMemo(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }), []);
   const weekend = useMemo(() => getNextWeekend(TODAY), [TODAY]);
@@ -187,8 +195,17 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
     return aEnd - bEnd;
   });
 
-  // 本期編輯焦點：優先選有合法海報且日期正常的第一筆，並從下方目錄排除
+  // 本期策展焦點：支援手動置頂（customFeature 或 pinnedEventId），未指定時維持預設
+  const customFeature = !showArchive ? CURATED_FEATURE_OVERRIDE?.customFeature ?? null : null;
+  const pinnedEvent = useMemo(() => {
+    const pinnedId = CURATED_FEATURE_OVERRIDE?.pinnedEventId;
+    if (!pinnedId || customFeature || showArchive) return null;
+    return dedupedInitial.find(ev => ev.id === pinnedId) ?? null;
+  }, [dedupedInitial, customFeature, showArchive]);
+
   const featuredEvent = useMemo(() => {
+    if (showArchive || customFeature) return null;
+    if (pinnedEvent) return pinnedEvent;
     if (currentEvents.length === 0) return null;
     return (
       currentEvents.find(ev => {
@@ -197,12 +214,23 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
         return isValidPosterUrl(raw) && !ds.isWarning;
       }) ?? currentEvents[0]
     );
-  }, [currentEvents, TODAY, startDate, endDate]);
+  }, [showArchive, customFeature, pinnedEvent, currentEvents, TODAY, startDate, endDate]);
 
   const catalogEvents = useMemo(
     () => (featuredEvent ? currentEvents.filter(ev => ev.id !== featuredEvent.id) : currentEvents),
     [currentEvents, featuredEvent],
   );
+
+  const filteredArchivedEvents = useMemo(() => {
+    let list = dedupeEvents(archivedEvents);
+    if (viewMode !== 'all') {
+      list = list.filter(e => matchCategory(e, viewMode));
+    }
+    if (districtFilter !== 'all') {
+      list = list.filter(e => getEventDistrict(e) === districtFilter);
+    }
+    return list;
+  }, [archivedEvents, viewMode, districtFilter]);
 
   const handleToggleSave = (event: Event) => {
     const isAdded = plannedEvents.some(p => p.id === event.id);
@@ -481,11 +509,73 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
         </div>
       </section>
 
-      {/* ── 二、本期編輯焦點（.cr-feature） ── */}
-      {featuredEvent && (() => {
+      {/* ── 二、本期策展焦點（.cr-feature，支援手動置頂或預設顯示） ── */}
+      {customFeature && (
+        <section className="cr-feature">
+          <EventPoster
+            no="01"
+            shortTitle={customFeature.shortTitle || customFeature.title.slice(0, 14)}
+            dates={customFeature.meta}
+            imageUrl={customFeature.imageUrl ?? null}
+            size="hero"
+          />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12, color: EDITORIAL_TOKENS.sub, letterSpacing: '0.14em' }}>
+              <span style={{ color: EDITORIAL_TOKENS.accent, fontWeight: 600 }}>
+                {customFeature.eyebrow || '本期策展焦點'}
+              </span>
+              {customFeature.statusLabel && (
+                <>
+                  <span>／</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: EDITORIAL_TOKENS.accent }}>
+                    <StatusDot on />
+                    {customFeature.statusLabel}
+                  </span>
+                </>
+              )}
+            </div>
+            <h2
+              style={{
+                fontFamily: EDITORIAL_TOKENS.serif,
+                fontSize: 32,
+                lineHeight: 1.35,
+                fontWeight: 600,
+                margin: '14px 0 0',
+                color: EDITORIAL_TOKENS.ink,
+              }}
+            >
+              {customFeature.title}
+            </h2>
+            <div style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: 13, color: EDITORIAL_TOKENS.sub, marginTop: 12 }}>
+              {customFeature.meta}
+            </div>
+            <p style={{ fontSize: 15, lineHeight: 1.85, color: EDITORIAL_TOKENS.sub, margin: '14px 0 0' }}>
+              {customFeature.summary}
+            </p>
+            {customFeature.href && (
+              <div style={{ marginTop: 20, fontSize: 14 }}>
+                <Link
+                  href={customFeature.href}
+                  style={{
+                    color: EDITORIAL_TOKENS.ink,
+                    borderBottom: `1px solid ${EDITORIAL_TOKENS.ink}`,
+                    paddingBottom: 2,
+                    minHeight: 44,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                  }}
+                >
+                  {customFeature.linkLabel || '閱讀詳情 →'}
+                </Link>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {!customFeature && featuredEvent && (() => {
         const feat = getEventDisplayProps(featuredEvent);
         const isOpen = openEventId === featuredEvent.id;
-        const isSaved = plannedEvents.some(p => p.id === featuredEvent.id);
 
         return (
           <section className="cr-feature">
@@ -506,7 +596,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
 
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12, color: EDITORIAL_TOKENS.sub, letterSpacing: '0.14em' }}>
-                <span style={{ color: EDITORIAL_TOKENS.accent, fontWeight: 600 }}>本期編輯焦點</span>
+                <span style={{ color: EDITORIAL_TOKENS.accent, fontWeight: 600 }}>本期策展焦點</span>
                 <span>／</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: feat.inStay ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.sub }}>
                   <StatusDot on={feat.inStay} />
@@ -565,20 +655,81 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
         <div
           style={{
             display: 'flex',
+            flexWrap: 'wrap',
             justifyContent: 'space-between',
             alignItems: 'baseline',
+            gap: '8px 16px',
             marginBottom: 8,
           }}
         >
           <span style={{ fontSize: 12, letterSpacing: '0.18em', color: EDITORIAL_TOKENS.sub }}>
-            {isFiltering ? 'STAY CATALOG' : 'CURRENT CATALOG'}
+            {showArchive
+              ? 'EVENT ARCHIVE'
+              : isFiltering
+                ? 'STAY CATALOG'
+                : 'CURRENT CATALOG'}
           </span>
-          <span className="font-editorial-mono" style={{ fontSize: 12, color: EDITORIAL_TOKENS.sub }}>
-            {catalogEvents.length} ITEMS
-          </span>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 18 }}>
+            {archivedEvents.length > 0 && (
+              <button
+                type="button"
+                className="cr-btn"
+                onClick={() => {
+                  setOpenEventId(null);
+                  setShowArchive(prev => !prev);
+                }}
+                style={{
+                  fontSize: 13,
+                  color: showArchive ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.sub,
+                  borderBottom: `1px solid ${showArchive ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.hair}`,
+                  paddingBottom: 2,
+                  minHeight: 44,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                }}
+              >
+                {showArchive ? '← 返回當期活動' : `過往活動存檔（${archivedEvents.length}）`}
+              </button>
+            )}
+            <span className="font-editorial-mono" style={{ fontSize: 12, color: EDITORIAL_TOKENS.sub }}>
+              {showArchive ? filteredArchivedEvents.length : catalogEvents.length} ITEMS
+            </span>
+          </div>
         </div>
 
-        {currentEvents.length === 0 ? (
+        {showArchive ? (
+          filteredArchivedEvents.length === 0 ? (
+            <div style={{ padding: '56px 0', borderTop: `1px solid ${EDITORIAL_TOKENS.hair}`, color: EDITORIAL_TOKENS.sub, fontSize: 15 }}>
+              目前尚無符合篩選條件的過往活動存檔。
+            </div>
+          ) : (
+            <div id="tour-event-grid" className="cr-catalog">
+              {filteredArchivedEvents.map((ev, idx) => {
+                const item = getEventDisplayProps(ev);
+                const indexNo = `A${String(idx + 1).padStart(2, '0')}`;
+                const isOpen = openEventId === ev.id;
+                const isSaved = plannedEvents.some(p => p.id === ev.id);
+
+                return (
+                  <EditorialEventItem
+                    key={ev.id}
+                    event={item}
+                    indexNo={indexNo}
+                    inStay={false}
+                    statusLabel="已結束 · 活動存檔"
+                    isOpen={isOpen}
+                    isSaved={isSaved}
+                    onToggleOpen={() => setOpenEventId(isOpen ? null : ev.id)}
+                    onToggleSave={() => handleToggleSave(ev)}
+                    onMouseEnter={() => setHoveredEventId(ev.id)}
+                    onMouseLeave={() => setHoveredEventId(null)}
+                    detailNode={renderDetailNode(ev)}
+                  />
+                );
+              })}
+            </div>
+          )
+        ) : currentEvents.length === 0 ? (
           <div style={{ padding: '56px 0', borderTop: `1px solid ${EDITORIAL_TOKENS.hair}`, color: EDITORIAL_TOKENS.sub, fontSize: 15 }}>
             這段期間暫無符合條件的活動，請試著調整日期或篩選條件。
           </div>
@@ -611,7 +762,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
         )}
 
         {/* 若多留幾天 */}
-        {isFiltering && missedEvents.length > 0 && (
+        {!showArchive && isFiltering && missedEvents.length > 0 && (
           <div style={{ marginTop: 48, paddingTop: 32, borderTop: `1px solid ${EDITORIAL_TOKENS.hair}` }}>
             <p className="font-editorial-mono" style={{ fontSize: 11, letterSpacing: '0.18em', color: EDITORIAL_TOKENS.accent, margin: '0 0 6px' }}>
               EXTEND YOUR STAY

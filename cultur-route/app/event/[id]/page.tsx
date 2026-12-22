@@ -50,6 +50,8 @@ export default async function EventDetailPage({ params }: EventPageProps) {
         ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`台東 ${event.venue_name}`)}`
         : undefined;
 
+  const isArchived = Boolean(!ds.isInvalid && ds.endDate && ds.endDate < todayStr);
+
   return (
     <EditorialEventDetail
       event={{
@@ -68,6 +70,9 @@ export default async function EventDetailPage({ params }: EventPageProps) {
           : event.source_url || undefined,
         mapUrl,
         imageUrl,
+        creatorStory: event.creator_story || event.engagement_metrics?.creator_story || undefined,
+        communityNote: event.community_note || event.engagement_metrics?.community_note || undefined,
+        isArchived,
       }}
     />
   );

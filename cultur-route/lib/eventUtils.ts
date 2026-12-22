@@ -190,3 +190,69 @@ export const getDateMismatch = (
   if (eventDate >= tripStart && eventDate <= tripEnd) return null;
   return eventDate;
 };
+
+const CREATOR_STORY_TAG = '[這次是誰在做？]';
+const COMMUNITY_NOTE_TAG = '[給臺東同好的一句話／開放連結]';
+const OTHER_COMMENTS_TAG = '[其他建議]';
+
+/**
+ * 將共創供稿欄位與備註整理為可讀且可解析的字串，寫入 submissions.comments，
+ * 避免未建立新資料表欄位時觸發 Supabase schema cache 錯誤。
+ */
+export function formatSubmissionComments({
+  creatorStory,
+  communityNote,
+  comments,
+}: {
+  creatorStory?: string;
+  communityNote?: string;
+  comments?: string;
+}): string | null {
+  const story = creatorStory?.trim() ?? '';
+  const note = communityNote?.trim() ?? '';
+  const extra = comments?.trim() ?? '';
+  if (!story && !note) return extra || null;
+
+  const sections: string[] = [];
+  if (story) sections.push(`${CREATOR_STORY_TAG}\n${story}`);
+  if (note) sections.push(`${COMMUNITY_NOTE_TAG}\n${note}`);
+  if (extra) sections.push(`${OTHER_COMMENTS_TAG}\n${extra}`);
+  return sections.join('\n\n');
+}
+
+/** 從 submissions.comments 解析共創供稿欄位 */
+export function parseSubmissionComments(raw?: string | null): {
+  creatorStory: string | null;
+  communityNote: string | null;
+  comments: string | null;
+} {
+  if (!raw?.trim()) {
+    return { creatorStory: null, communityNote: null, comments: null };
+  }
+  const hasMarkers =
+    raw.includes(CREATOR_STORY_TAG) ||
+    raw.includes(COMMUNITY_NOTE_TAG) ||
+    raw.includes(OTHER_COMMENTS_TAG);
+  if (!hasMarkers) {
+    return { creatorStory: null, communityNote: null, comments: raw.trim() };
+  }
+
+  const extract = (tag: string) => {
+    const idx = raw.indexOf(tag);
+    if (idx === -1) return null;
+    const after = raw.slice(idx + tag.length).replace(/^\r?\n/, '');
+    const nextIdx = [CREATOR_STORY_TAG, COMMUNITY_NOTE_TAG, OTHER_COMMENTS_TAG]
+      .filter(t => t !== tag)
+      .map(t => after.indexOf(t))
+      .filter(i => i !== -1)
+      .sort((a, b) => a - b)[0];
+    const body = (nextIdx !== undefined ? after.slice(0, nextIdx) : after).trim();
+    return body || null;
+  };
+
+  return {
+    creatorStory: extract(CREATOR_STORY_TAG),
+    communityNote: extract(COMMUNITY_NOTE_TAG),
+    comments: extract(OTHER_COMMENTS_TAG),
+  };
+}

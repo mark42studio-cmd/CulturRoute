@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
+import { formatSubmissionComments } from '@/lib/eventUtils';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -36,6 +37,8 @@ export default function SubmitEventFormContent({
     event_time: '',
     location: '',
     description: '',
+    creator_story: '',
+    community_note: '',
     image_url: '',
     ticket_url: '',
     comments: '',
@@ -90,6 +93,12 @@ export default function SubmitEventFormContent({
       // silent fail, raw_date still written
     }
 
+    const packedComments = formatSubmissionComments({
+      creatorStory: form.creator_story,
+      communityNote: form.community_note,
+      comments: form.comments,
+    });
+
     const { error } = await supabase.from('submissions').insert([{
       title: form.title.trim(),
       raw_date: form.event_time.trim(),
@@ -99,7 +108,7 @@ export default function SubmitEventFormContent({
       description: form.description.trim(),
       image_url: form.image_url.trim() || null,
       ticket_url: form.ticket_url.trim() || null,
-      comments: form.comments.trim() || null,
+      comments: packedComments,
       category: form.category || null,
       time_type: form.time_type || null,
     }]);
@@ -119,7 +128,7 @@ export default function SubmitEventFormContent({
         title: form.title.trim(),
         location: form.location.trim(),
         raw_date: form.event_time.trim(),
-        comments: form.comments.trim() || null,
+        comments: packedComments,
       };
       fetch('/api/telegram-notify', {
         method: 'POST',
@@ -245,6 +254,34 @@ export default function SubmitEventFormContent({
           rows={5}
           placeholder="請簡單描述活動內容、特色與對象…"
           className={inputClass(errors.description)}
+        />
+      </Field>
+
+      <Field
+        label="這次是誰在做？"
+        hint="選填（鼓勵填寫）｜讓大家認識創作者與團隊背後的初衷"
+      >
+        <textarea
+          name="creator_story"
+          value={form.creator_story}
+          onChange={handleChange}
+          rows={3}
+          placeholder="用兩句話聊聊你是誰，以及為什麼想在臺東做這件事。"
+          className={inputClass()}
+        />
+      </Field>
+
+      <Field
+        label="給臺東同好的一句話／開放連結"
+        hint="選填（鼓勵填寫）｜歡迎留下交流邀請、社群連結或合作方式"
+      >
+        <textarea
+          name="community_note"
+          value={form.community_note}
+          onChange={handleChange}
+          rows={3}
+          placeholder="例如：歡迎排練探班、演後交流、場地合作詢問，或想認識哪些創作者。"
+          className={inputClass()}
         />
       </Field>
 

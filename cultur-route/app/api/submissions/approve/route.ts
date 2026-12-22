@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { parseSubmissionComments } from '@/lib/eventUtils'
 
 const GEMINI_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
@@ -83,6 +84,8 @@ export async function POST(req: NextRequest) {
     startTime = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
   }
 
+  const parsedNotes = parseSubmissionComments(row.comments)
+
   // 寫入 events
   const { error: insertErr } = await supabase.from('events').insert([{
     title:            row.title,
@@ -99,6 +102,11 @@ export async function POST(req: NextRequest) {
     longitude,
     region,
     is_published:     true,
+    engagement_metrics: {
+      score: 0,
+      ...(parsedNotes.creatorStory ? { creator_story: parsedNotes.creatorStory } : {}),
+      ...(parsedNotes.communityNote ? { community_note: parsedNotes.communityNote } : {}),
+    },
     affiliate_links: {
       rental:        { label: '租車/租機車', url: null },
       ticket:        { label: '售票連結',   url: null },

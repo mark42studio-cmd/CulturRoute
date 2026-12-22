@@ -33,7 +33,14 @@ export interface Event {
   is_free: boolean;
   image_captured?: string;
   /** @deprecated 舊資料結構，請改用頂層 image_captured */
-  engagement_metrics?: { image_captured: string };
+  engagement_metrics?: {
+    image_captured?: string;
+    score?: number;
+    creator_story?: string;
+    community_note?: string;
+  };
+  creator_story?: string;
+  community_note?: string;
   ticket_url?: string;
   source_url?: string;
   affiliate_links?: AffiliateLinks;

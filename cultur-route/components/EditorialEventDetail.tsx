@@ -21,6 +21,9 @@ export function EditorialEventDetail({
     officialUrl?: string;
     mapUrl?: string;
     imageUrl?: string | null;
+    creatorStory?: string;
+    communityNote?: string;
+    isArchived?: boolean;
   };
 }) {
   return (
@@ -82,6 +85,7 @@ export function EditorialEventDetail({
             <div style={{ fontSize: 13, color: EDITORIAL_TOKENS.sub, letterSpacing: 1 }}>
               {event.region}　／　{event.kind}
               {event.feeLabel ? `　·　${event.feeLabel}` : ''}
+              {event.isArchived ? '　·　已結束 · 活動存檔' : ''}
             </div>
 
             <h1
@@ -174,6 +178,72 @@ export function EditorialEventDetail({
             >
               {event.description}
             </p>
+
+            {(event.creatorStory || event.communityNote) && (
+              <blockquote
+                style={{
+                  margin: '32px 0 0',
+                  padding: '2px 0 2px 20px',
+                  borderLeft: `2px solid ${EDITORIAL_TOKENS.accent}`,
+                }}
+              >
+                {event.creatorStory && (
+                  <div style={{ marginBottom: event.communityNote ? 18 : 0 }}>
+                    <div
+                      style={{
+                        fontFamily: EDITORIAL_TOKENS.serif,
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: EDITORIAL_TOKENS.accent,
+                        letterSpacing: 0.6,
+                        marginBottom: 6,
+                      }}
+                    >
+                      這次是誰在做？
+                    </div>
+                    <p
+                      style={{
+                        fontSize: 15,
+                        lineHeight: 1.9,
+                        color: EDITORIAL_TOKENS.ink,
+                        margin: 0,
+                        whiteSpace: 'pre-line',
+                      }}
+                    >
+                      {event.creatorStory}
+                    </p>
+                  </div>
+                )}
+
+                {event.communityNote && (
+                  <div>
+                    <div
+                      style={{
+                        fontFamily: EDITORIAL_TOKENS.serif,
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: EDITORIAL_TOKENS.accent,
+                        letterSpacing: 0.6,
+                        marginBottom: 6,
+                      }}
+                    >
+                      給臺東同好的一句話／開放連結
+                    </div>
+                    <p
+                      style={{
+                        fontSize: 15,
+                        lineHeight: 1.9,
+                        color: EDITORIAL_TOKENS.ink,
+                        margin: 0,
+                        whiteSpace: 'pre-line',
+                      }}
+                    >
+                      {event.communityNote}
+                    </p>
+                  </div>
+                )}
+              </blockquote>
+            )}
           </div>
 
           <aside className="cr-detail-sidebar" style={{ fontSize: 14, lineHeight: 1.8 }}>

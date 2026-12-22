@@ -13,18 +13,41 @@ const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 const supabase = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!);
 
-function filterUpcoming(events: Event[]): Event[] {
+function splitUpcomingAndArchived(events: Event[]): {
+  upcoming: Event[];
+  archived: Event[];
+} {
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
-  return events.filter(event => {
+  const upcoming: Event[] = [];
+  const archived: Event[] = [];
+
+  for (const event of events) {
     const eStart = dateOnlyTaipei(event.start_time);
     const effectiveEnd =
       event.end_date ??
       (event.end_time ? dateOnlyTaipei(event.end_time) : null) ??
       eStart;
-    if (!effectiveEnd) return true;
-    if (eStart && effectiveEnd < eStart) return eStart >= today;
-    return effectiveEnd >= today;
+
+    if (!effectiveEnd) {
+      upcoming.push(event);
+    } else if (eStart && effectiveEnd < eStart) {
+      if (eStart >= today) upcoming.push(event);
+      else archived.push(event);
+    } else if (effectiveEnd >= today) {
+      upcoming.push(event);
+    } else {
+      archived.push(event);
+    }
+  }
+
+  // 存檔活動依結束時間由近到遠排列，方便回顧近期剛落幕的活動
+  archived.sort((a, b) => {
+    const aKey = a.end_date || dateOnlyTaipei(a.end_time || a.start_time);
+    const bKey = b.end_date || dateOnlyTaipei(b.end_time || b.start_time);
+    return bKey.localeCompare(aKey);
   });
+
+  return { upcoming, archived };
 }
 
 export default async function Home() {
@@ -50,7 +73,7 @@ export default async function Home() {
     );
   }
 
-  const upcomingEvents = dedupeEvents(filterUpcoming(events ?? []));
+  const { upcoming, archived } = splitUpcomingAndArchived(dedupeEvents(events ?? []));
 
   return (
     <main className="cr-page">
@@ -104,7 +127,20 @@ export default async function Home() {
           <p style={{ fontSize: 15, color: '#6E6A63', marginTop: 14, lineHeight: 1.8 }}>
             探索此時此地的文化路徑
           </p>
-          <p style={{ fontSize: 14, color: '#6E6A63', marginTop: 10, lineHeight: 1.8 }}>
+          <p
+            style={{
+              fontSize: 14,
+              color: '#6E6A63',
+              marginTop: 12,
+              lineHeight: 1.9,
+              maxWidth: 620,
+              paddingLeft: 14,
+              borderLeft: '2px solid rgba(0, 0, 0, 0.14)',
+            }}
+          >
+            這裡不只是一張活動時間表——我們為臺東在地創作者、獨立空間與藝文同好整理並留存每一場發生，讓正在進行與曾經走過的文化現場，都能被好好記錄、看見與連結。
+          </p>
+          <p style={{ fontSize: 14, color: '#6E6A63', marginTop: 14, lineHeight: 1.8 }}>
             在臺東辦演出、展覽、講座或工作坊？{' '}
             <Link
               href="/submit-event"
@@ -121,7 +157,7 @@ export default async function Home() {
           </p>
         </header>
 
-        <EventBrowser initialEvents={upcomingEvents} />
+        <EventBrowser initialEvents={upcoming} archivedEvents={archived} />
 
         {/* ── 刊尾 ── */}
         <footer
