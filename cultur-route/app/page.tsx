@@ -22,7 +22,6 @@ function filterUpcoming(events: Event[]): Event[] {
       (event.end_time ? dateOnlyTaipei(event.end_time) : null) ??
       eStart;
     if (!effectiveEnd) return true;
-    // 若起迄矛盾（結束早於開始），保留並交由前端標記「日期待確認」
     if (eStart && effectiveEnd < eStart) return eStart >= today;
     return effectiveEnd >= today;
   });
@@ -43,8 +42,10 @@ export default async function Home() {
       hint: error.hint,
     });
     return (
-      <div className="min-h-screen bg-[#FAF8F4] px-6 py-16 text-[#B85035] font-sans text-[15px]">
-        活動資料暫時無法載入（錯誤代碼：{error.code || '連線異常'}）
+      <div className="cr-page">
+        <div className="cr-container" style={{ paddingTop: 64, color: '#B85035' }}>
+          活動資料暫時無法載入（錯誤代碼：{error.code || '連線異常'}）
+        </div>
       </div>
     );
   }
@@ -52,42 +53,68 @@ export default async function Home() {
   const upcomingEvents = dedupeEvents(filterUpcoming(events ?? []));
 
   return (
-    <main className="w-full min-h-screen max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 pb-24 md:pb-16 bg-[#FAF8F4] text-[#1E1D1A] overflow-x-hidden">
-      {/* ── 刊頭：緊湊左對齊刊頭 + 桌機右側我的路線連結（手機由 BottomNav 提供） ── */}
-      <header id="tour-home-header" className="mb-4 pb-3 border-b border-[rgba(30,29,26,0.10)] flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="font-editorial-mono text-[10px] tracking-[0.22em] text-[#6E6A63] uppercase mb-1">
+    <main className="cr-page">
+      <div className="cr-container">
+        {/* ── 頂部刊頭導覽列 ── */}
+        <nav className="cr-nav">
+          <span className="font-editorial-mono" style={{ letterSpacing: '0.16em' }}>
             CULTUREROUTE.TW · TAITUNG
+          </span>
+          <Link
+            href="/itinerary"
+            className="hidden md:inline-flex items-center"
+            style={{
+              color: '#1E1D1A',
+              borderBottom: '1px solid rgba(0, 0, 0, 0.25)',
+              paddingBottom: 2,
+              minHeight: 44,
+            }}
+          >
+            我的路線 →
+          </Link>
+        </nav>
+
+        {/* ── Hero 刊頭 ── */}
+        <header id="tour-home-header" className="cr-hero">
+          <p
+            className="font-editorial-mono"
+            style={{ fontSize: 12, letterSpacing: '0.2em', color: '#6E6A63', margin: 0 }}
+          >
+            TAITUNG CULTURAL GUIDE
           </p>
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h1 className="font-serif font-bold text-2xl sm:text-3xl text-[#1E1D1A] tracking-wide break-words">
-              你若來台東
-            </h1>
-            <p className="text-sm text-[#6E6A63]">
-              探索此時此地的文化路徑
-            </p>
-          </div>
-        </div>
-        <Link
-          href="/itinerary"
-          className="hidden md:inline-flex min-h-[44px] items-center shrink-0 text-sm font-medium text-[#1E1D1A] hover:text-[#B85035] border-b border-[rgba(30,29,26,0.25)] hover:border-[#B85035] pb-1 transition-colors"
+          <h1 className="cr-hero-title">你若來台東</h1>
+          <p style={{ fontSize: 15, color: '#6E6A63', marginTop: 14, lineHeight: 1.8 }}>
+            探索此時此地的文化路徑
+          </p>
+        </header>
+
+        <EventBrowser initialEvents={upcomingEvents} />
+
+        {/* ── 刊尾 ── */}
+        <footer
+          style={{
+            marginTop: 56,
+            paddingTop: 28,
+            borderTop: '1px solid rgba(0, 0, 0, 0.08)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 16,
+          }}
         >
-          我的路線 →
-        </Link>
-      </header>
-
-      <EventBrowser initialEvents={upcomingEvents} />
-
-      {/* ── 刊尾：投件／報修與版權 ── */}
-      <footer className="mt-14 pt-8 border-t border-[rgba(30,29,26,0.10)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div id="tour-action-buttons" className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          <SubmitEventModal />
-          <ReportIssueModal />
-        </div>
-        <p className="font-editorial-mono text-[11px] tracking-[0.2em] text-[#6E6A63] uppercase">
-          CULTUREROUTE.TW
-        </p>
-      </footer>
+          <div id="tour-action-buttons" style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
+            <SubmitEventModal />
+            <ReportIssueModal />
+          </div>
+          <span
+            className="font-editorial-mono"
+            style={{ fontSize: 11, letterSpacing: '0.2em', color: '#6E6A63' }}
+          >
+            CULTUREROUTE.TW
+          </span>
+        </footer>
+      </div>
     </main>
   );
 }

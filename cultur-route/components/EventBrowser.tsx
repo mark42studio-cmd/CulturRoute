@@ -1,12 +1,15 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import EventCard, { EventPoster } from '@/components/EventCard';
-import AddItineraryButton from '@/components/AddItineraryButton';
-import EventDetailModal from '@/components/EventDetailModal';
+import Link from 'next/link';
+import {
+  EDITORIAL_TOKENS,
+  EventPoster,
+  EditorialEventItem,
+  StatusDot,
+} from '@/components/EventCard';
 import DateRangePicker from '@/components/DateRangePicker';
-import { CalendarX, MapPin, ArrowUpRight, Plus, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { useItineraryStore } from '@/store/useItineraryStore';
 import type { Event } from '@/types';
@@ -23,7 +26,7 @@ import { buildAgodaUrl, addOneDay } from '@/lib/agoda';
 const EventsMapDynamic = dynamic(() => import('@/components/EventsMap'), {
   ssr: false,
   loading: () => (
-    <div className="h-full bg-[#F2EFE9] flex items-center justify-center text-[#6E6A63] text-sm">
+    <div style={{ height: '100%', background: EDITORIAL_TOKENS.posterBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: EDITORIAL_TOKENS.sub, fontSize: 14 }}>
       地圖載入中…
     </div>
   ),
@@ -45,6 +48,34 @@ function getNextWeekend(todayStr: string): { start: string; end: string } {
   return { start: sat, end: sun };
 }
 
+/** 純文字底線篩選項目 */
+const textLinkStyle = (active: boolean): React.CSSProperties => ({
+  fontSize: 15,
+  color: active ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.ink,
+  paddingBottom: 4,
+  borderBottom: active ? `1px solid ${EDITORIAL_TOKENS.accent}` : '1px solid transparent',
+  fontWeight: active ? 600 : 400,
+  minHeight: 44,
+  display: 'inline-flex',
+  alignItems: 'center',
+  whiteSpace: 'nowrap',
+  flexShrink: 0,
+});
+
+function getShortTitle(title: string): string {
+  const cleaned = title.replace(/【[^】]*】/g, '').trim();
+  const base = cleaned || title;
+  return base.length > 14 ? `${base.slice(0, 14)}` : base;
+}
+
+function getEventKind(event: Event): string {
+  if (event.category) return event.category;
+  if (event.vibe_tags?.some(t => t.includes('展覽'))) return '展覽';
+  if (event.vibe_tags?.some(t => t.includes('講座'))) return '講座';
+  if (event.vibe_tags?.some(t => t.includes('工作坊'))) return '工作坊';
+  return '藝文活動';
+}
+
 export default function EventBrowser({ initialEvents }: { initialEvents: Event[] }) {
   const {
     tripStartDate: startDate,
@@ -61,12 +92,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
   const [isMounted, setIsMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'all' | '演出' | '講座' | '展覽' | '工作坊'>('all');
   const [districtFilter, setDistrictFilter] = useState<'all' | 'city' | 'sea' | 'mountain' | 'south' | 'island'>('all');
-  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
-  const [brokenImageIds, setBrokenImageIds] = useState<Record<string, true>>({});
-
-  const handleImageError = useCallback((eventId: string) => {
-    setBrokenImageIds(prev => (prev[eventId] ? prev : { ...prev, [eventId]: true }));
-  }, []);
+  const [openEventId, setOpenEventId] = useState<string | null>(null);
 
   const TODAY = useMemo(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }), []);
   const weekend = useMemo(() => getNextWeekend(TODAY), [TODAY]);
@@ -161,52 +187,24 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
     return aEnd - bEnd;
   });
 
-  const hasLoadedPoster = useCallback(
-    (ev: Event): boolean => {
-      const raw = ev.image_captured || ev.engagement_metrics?.image_captured;
-      return isValidPosterUrl(raw) && !brokenImageIds[ev.id];
-    },
-    [brokenImageIds],
-  );
-
-  // 本期編輯焦點：優先選「有真實載入圖片且日期合理」的第一筆
+  // 本期編輯焦點：優先選有合法海報且日期正常的第一筆，並從下方目錄排除
   const featuredEvent = useMemo(() => {
     if (currentEvents.length === 0) return null;
     return (
       currentEvents.find(ev => {
+        const raw = ev.image_captured || ev.engagement_metrics?.image_captured;
         const ds = getEventDateStatus(ev, TODAY, startDate, endDate);
-        return hasLoadedPoster(ev) && !ds.isWarning;
-      }) ??
-      currentEvents.find(hasLoadedPoster) ??
-      currentEvents[0]
+        return isValidPosterUrl(raw) && !ds.isWarning;
+      }) ?? currentEvents[0]
     );
-  }, [currentEvents, TODAY, startDate, endDate, hasLoadedPoster]);
+  }, [currentEvents, TODAY, startDate, endDate]);
 
-  // 分區呈現（且排除已作為「本期編輯焦點」的那筆）：
-  // 1) 有真實且載入成功圖片 → 「當期活動目錄」2欄雜誌圖文卡
-  // 2) 無圖或破圖 → 「更多藝文檔期（文字索引）」瑞士刊物列表
-  const remainingEvents = useMemo(
+  const catalogEvents = useMemo(
     () => (featuredEvent ? currentEvents.filter(ev => ev.id !== featuredEvent.id) : currentEvents),
     [currentEvents, featuredEvent],
   );
-  const photoCatalogEvents = useMemo(
-    () => remainingEvents.filter(hasLoadedPoster),
-    [remainingEvents, hasLoadedPoster],
-  );
-  const textIndexEvents = useMemo(
-    () => remainingEvents.filter(ev => !hasLoadedPoster(ev)),
-    [remainingEvents, hasLoadedPoster],
-  );
 
-  const handleStayLonger = (e: React.MouseEvent, event: Event) => {
-    e.preventDefault();
-    addTripDay();
-    addEvent(event, { isExtraDayTrigger: true });
-  };
-
-  const handleQuickAdd = (e: React.MouseEvent, event: Event) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleToggleSave = (event: Event) => {
     const isAdded = plannedEvents.some(p => p.id === event.id);
     if (isAdded) {
       removeEvent(event.id);
@@ -216,7 +214,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
 
     if (!startDate) {
       toast('請先設定在臺東的日期', {
-        description: '選擇日期區間後，即可將活動排入您的專屬路線。',
+        description: '選擇日期區間後，即可將活動排入您的路線。',
       });
       document.getElementById('tour-date-filter')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
@@ -245,6 +243,79 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
     toast('已加入我的路線', { description: event.title });
   };
 
+  const handleStayLonger = (event: Event) => {
+    addTripDay();
+    addEvent(event, { isExtraDayTrigger: true });
+  };
+
+  const renderDetailNode = (event: Event) => (
+    <>
+      <div>
+        <p style={{ fontSize: 15, lineHeight: 1.85, color: EDITORIAL_TOKENS.ink, margin: 0, whiteSpace: 'pre-wrap' }}>
+          {event.long_description || event.description || '目前暫無詳細介紹。'}
+        </p>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13, color: EDITORIAL_TOKENS.sub }}>
+        <div>
+          <span className="font-editorial-mono" style={{ fontSize: 11, letterSpacing: '0.14em', display: 'block', marginBottom: 4 }}>
+            VENUE
+          </span>
+          <span style={{ color: EDITORIAL_TOKENS.ink }}>{event.venue_name}</span>
+        </div>
+        {event.source_url && (
+          <a
+            href={event.source_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              color: EDITORIAL_TOKENS.ink,
+              borderBottom: `1px solid ${EDITORIAL_TOKENS.hair}`,
+              paddingBottom: 2,
+              width: 'fit-content',
+              minHeight: 44,
+              display: 'inline-flex',
+              alignItems: 'center',
+            }}
+          >
+            官方來源 →
+          </a>
+        )}
+        {event.ticket_url?.startsWith('http') && (
+          <a
+            href={event.ticket_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              color: EDITORIAL_TOKENS.accent,
+              borderBottom: `1px solid ${EDITORIAL_TOKENS.accent}`,
+              paddingBottom: 2,
+              width: 'fit-content',
+              minHeight: 44,
+              display: 'inline-flex',
+              alignItems: 'center',
+            }}
+          >
+            票務資訊 →
+          </a>
+        )}
+        <Link
+          href={`/event/${event.id}`}
+          style={{
+            color: EDITORIAL_TOKENS.sub,
+            borderBottom: `1px solid ${EDITORIAL_TOKENS.hair}`,
+            paddingBottom: 2,
+            width: 'fit-content',
+            minHeight: 44,
+            display: 'inline-flex',
+            alignItems: 'center',
+          }}
+        >
+          獨立頁閱讀 →
+        </Link>
+      </div>
+    </>
+  );
+
   if (!isMounted) return null;
 
   const activePreset =
@@ -255,28 +326,58 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
     : startDate === lunarNewYearPreset.start && endDate === lunarNewYearPreset.end ? 'lny'
     : 'custom';
 
-  const featuredStatus = featuredEvent
-    ? getEventDateStatus(featuredEvent, TODAY, startDate, endDate)
-    : null;
+  const getEventDisplayProps = (ev: Event) => {
+    const ds = getEventDateStatus(ev, TODAY, startDate, endDate);
+    const rawImg = ev.image_captured || ev.engagement_metrics?.image_captured;
+    const validImg = isValidPosterUrl(rawImg) && rawImg ? encodeURI(rawImg) : null;
+    const dates = ds.isInvalid
+      ? '站上寫 日期待確認'
+      : ds.endDate && ds.endDate !== ds.startDate
+        ? `${formatDateMono(ds.startDate)} – ${formatDateMono(ds.endDate)}`
+        : formatDateMono(ds.startDate);
+    const inStay = Boolean(!ds.isWarning && (isFiltering ? ds.isWithinTrip : ds.isOngoingToday));
+    const statusLabel = ds.label ?? (isFiltering ? '期間外' : '即將登場');
+
+    return {
+      id: ev.id,
+      title: ev.title,
+      shortTitle: getShortTitle(ev.title),
+      region: ev.region || '臺東',
+      kind: getEventKind(ev),
+      dates,
+      line: ev.description || ev.long_description || ev.venue_name,
+      imageUrl: validImg,
+      inStay,
+      statusLabel,
+    };
+  };
 
   return (
     <>
-      {/* ── 一、緊湊版「我在臺東的日期」與篩選列（確保手機第一屏可見焦點海報） ── */}
-      <section id="tour-date-filter" className="mb-5 pb-3 border-b border-[rgba(30,29,26,0.10)] space-y-2">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <h2 className="font-serif font-semibold text-sm sm:text-base text-[#1E1D1A] shrink-0">
+      {/* ── 一、我在臺東的日期與純文字底線篩選列 ── */}
+      <section
+        id="tour-date-filter"
+        style={{
+          paddingBottom: 24,
+          borderBottom: `1px solid ${EDITORIAL_TOKENS.hair}`,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+            <span style={{ fontSize: 13, color: EDITORIAL_TOKENS.sub, letterSpacing: '0.1em' }}>
               我在臺東的日期
-            </h2>
+            </span>
             {isFiltering && (
-              <span className="font-editorial-mono text-xs text-[#B85035]">
+              <span style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: 13, color: EDITORIAL_TOKENS.accent }}>
                 {formatDateMono(startDate)} – {formatDateMono(endDate)}
               </span>
             )}
           </div>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto sm:min-w-[280px]">
-            <div className="flex-1 min-w-0">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', maxWidth: 320 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <DateRangePicker
                 startDate={startDate}
                 endDate={endDate}
@@ -286,8 +387,15 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
             {isFiltering && (
               <button
                 type="button"
+                className="cr-btn"
                 onClick={() => setTripDates('', '')}
-                className="shrink-0 min-h-[44px] px-3 text-xs font-medium text-[#6E6A63] hover:text-[#1E1D1A] border border-[rgba(30,29,26,0.18)] rounded-[2px] transition-colors"
+                style={{
+                  fontSize: 13,
+                  color: EDITORIAL_TOKENS.sub,
+                  borderBottom: `1px solid ${EDITORIAL_TOKENS.hair}`,
+                  minHeight: 44,
+                  flexShrink: 0,
+                }}
               >
                 清除
               </button>
@@ -295,8 +403,8 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
           </div>
         </div>
 
-        {/* 快速日期文字選單 */}
-        <div className="flex items-center gap-4 border-b border-[rgba(30,29,26,0.10)] overflow-x-auto no-scrollbar">
+        {/* 日期預設純文字選單 */}
+        <div className="no-scrollbar" style={{ display: 'flex', gap: 22, overflowX: 'auto' }}>
           {(
             [
               { key: 'all',     label: '全部檔期', onClick: () => setTripDates('', '') },
@@ -305,410 +413,273 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
               { key: 'newyear', label: '跨年',     onClick: () => setTripDates(newYearPreset.start, newYearPreset.end) },
               { key: 'lny',     label: '春節',     onClick: () => setTripDates(lunarNewYearPreset.start, lunarNewYearPreset.end) },
             ] as const
-          ).map(({ key, label, onClick }) => {
-            const active = activePreset === key;
-            return (
+          ).map(({ key, label, onClick }) => (
+            <button
+              key={key}
+              type="button"
+              className="cr-btn"
+              onClick={onClick}
+              style={textLinkStyle(activePreset === key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* 地區與類型純文字選單 */}
+        <div className="no-scrollbar" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 28px', alignItems: 'center' }}>
+          <div className="no-scrollbar" style={{ display: 'flex', gap: 18, overflowX: 'auto', alignItems: 'center', maxWidth: '100%' }}>
+            <span className="font-editorial-mono" style={{ fontSize: 11, color: EDITORIAL_TOKENS.sub, letterSpacing: '0.16em', flexShrink: 0 }}>
+              地區
+            </span>
+            {(
+              [
+                { key: 'all',      label: '全部' },
+                { key: 'city',     label: '市區' },
+                { key: 'sea',      label: '海線' },
+                { key: 'mountain', label: '山線' },
+                { key: 'south',    label: '南迴線' },
+                { key: 'island',   label: '離島' },
+              ] as const
+            ).map(({ key, label }) => (
               <button
                 key={key}
                 type="button"
-                onClick={onClick}
-                className={[
-                  'shrink-0 min-h-[44px] px-1 text-sm whitespace-nowrap transition-colors border-b-2 -mb-[1px]',
-                  active
-                    ? 'border-[#B85035] text-[#B85035] font-medium'
-                    : 'border-transparent text-[#6E6A63] hover:text-[#1E1D1A]',
-                ].join(' ')}
+                className="cr-btn"
+                onClick={() => setDistrictFilter(key)}
+                style={textLinkStyle(districtFilter === key)}
               >
                 {label}
               </button>
-            );
-          })}
-        </div>
-
-        {/* 地區與類型文字篩選（緊湊單列／雙列水平滑動） */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-5">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="font-editorial-mono text-[10px] tracking-[0.18em] text-[#6E6A63] uppercase shrink-0">
-              地區
-            </span>
-            <div className="flex-1 min-w-0 flex items-center gap-3.5 overflow-x-auto no-scrollbar">
-              {(
-                [
-                  { key: 'all',      label: '全部' },
-                  { key: 'city',     label: '市區' },
-                  { key: 'sea',      label: '海線' },
-                  { key: 'mountain', label: '山線' },
-                  { key: 'south',    label: '南迴線' },
-                  { key: 'island',   label: '離島' },
-                ] as const
-              ).map(({ key, label }) => {
-                const active = districtFilter === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setDistrictFilter(key)}
-                    className={[
-                      'shrink-0 min-h-[44px] px-0.5 text-sm whitespace-nowrap transition-colors border-b-2',
-                      active
-                        ? 'border-[#B85035] text-[#B85035] font-medium'
-                        : 'border-transparent text-[#6E6A63] hover:text-[#1E1D1A]',
-                    ].join(' ')}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+            ))}
           </div>
 
-          <div className="hidden sm:block w-px h-4 bg-[rgba(30,29,26,0.10)] shrink-0" />
-
-          <div id="tour-event-type-filter" className="flex items-center gap-3 min-w-0">
-            <span className="font-editorial-mono text-[10px] tracking-[0.18em] text-[#6E6A63] uppercase shrink-0">
+          <div id="tour-event-type-filter" className="no-scrollbar" style={{ display: 'flex', gap: 18, overflowX: 'auto', alignItems: 'center', maxWidth: '100%' }}>
+            <span className="font-editorial-mono" style={{ fontSize: 11, color: EDITORIAL_TOKENS.sub, letterSpacing: '0.16em', flexShrink: 0 }}>
               類型
             </span>
-            <div className="flex-1 min-w-0 flex items-center gap-3.5 overflow-x-auto no-scrollbar">
-              {(
-                [
-                  { key: 'all',  label: '全部' },
-                  { key: '演出', label: '演出' },
-                  { key: '講座', label: '講座' },
-                  { key: '展覽', label: '展覽' },
-                  { key: '工作坊', label: '工作坊' },
-                ] as const
-              ).map(({ key, label }) => {
-                const active = viewMode === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setViewMode(key)}
-                    className={[
-                      'shrink-0 min-h-[44px] px-0.5 text-sm whitespace-nowrap transition-colors border-b-2',
-                      active
-                        ? 'border-[#B85035] text-[#B85035] font-medium'
-                        : 'border-transparent text-[#6E6A63] hover:text-[#1E1D1A]',
-                    ].join(' ')}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+            {(
+              [
+                { key: 'all',  label: '全部' },
+                { key: '演出', label: '演出' },
+                { key: '講座', label: '講座' },
+                { key: '展覽', label: '展覽' },
+                { key: '工作坊', label: '工作坊' },
+              ] as const
+            ).map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                className="cr-btn"
+                onClick={() => setViewMode(key)}
+                style={textLinkStyle(viewMode === key)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ── 二、本期編輯焦點（不與下方目錄重複，圖片滿版貼齊） ── */}
-      {featuredEvent && featuredStatus && (
-        <section className="mb-10 bg-[#F2EFE9] border border-[rgba(30,29,26,0.10)] rounded-[2px] overflow-hidden">
-          <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
-            <div
-              onClick={() => setSelectedEvent(featuredEvent)}
-              className="md:col-span-5 relative aspect-[16/10] w-full bg-[#EAE5DC] overflow-hidden cursor-pointer border-b md:border-b-0 md:border-r border-[rgba(30,29,26,0.10)]"
+      {/* ── 二、本期編輯焦點（.cr-feature） ── */}
+      {featuredEvent && (() => {
+        const feat = getEventDisplayProps(featuredEvent);
+        const isOpen = openEventId === featuredEvent.id;
+        const isSaved = plannedEvents.some(p => p.id === featuredEvent.id);
+
+        return (
+          <section className="cr-feature">
+            <button
+              type="button"
+              className="cr-btn"
+              onClick={() => setOpenEventId(isOpen ? null : featuredEvent.id)}
+              aria-label={feat.title}
             >
               <EventPoster
-                event={featuredEvent}
-                startDate={featuredStatus.startDate}
-                endDate={featuredStatus.endDate}
-                isInvalidDate={featuredStatus.isInvalid}
-                fit="cover"
-                onImageError={handleImageError}
+                no="01"
+                shortTitle={feat.shortTitle}
+                dates={feat.dates}
+                imageUrl={feat.imageUrl}
+                size="hero"
               />
-            </div>
+            </button>
 
-            <div className="md:col-span-7 p-5 sm:p-7 flex flex-col justify-center gap-2.5">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="font-editorial-mono text-[11px] tracking-[0.2em] text-[#B85035] uppercase font-medium">
-                  本期編輯焦點
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12, color: EDITORIAL_TOKENS.sub, letterSpacing: '0.14em' }}>
+                <span style={{ color: EDITORIAL_TOKENS.accent, fontWeight: 600 }}>本期編輯焦點</span>
+                <span>／</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: feat.inStay ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.sub }}>
+                  <StatusDot on={feat.inStay} />
+                  {feat.statusLabel}
                 </span>
-                {featuredStatus.label && (
-                  <span
-                    className={
-                      featuredStatus.isWarning
-                        ? 'text-xs px-2 py-0.5 border border-[rgba(30,29,26,0.20)] text-[#6E6A63] rounded-[2px]'
-                        : 'text-xs px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]'
-                    }
-                  >
-                    {featuredStatus.label}
-                  </span>
-                )}
               </div>
 
-              <h2 className="font-serif font-bold text-xl sm:text-2xl md:text-3xl text-[#1E1D1A] leading-snug">
-                {featuredEvent.title}
+              <h2
+                style={{
+                  fontFamily: EDITORIAL_TOKENS.serif,
+                  fontSize: 32,
+                  lineHeight: 1.35,
+                  fontWeight: 600,
+                  margin: '14px 0 0',
+                  color: EDITORIAL_TOKENS.ink,
+                }}
+              >
+                {feat.title}
               </h2>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#6E6A63]">
-                <span className="font-editorial-mono">
-                  {featuredStatus.isInvalid
-                    ? '日期待確認'
-                    : featuredStatus.endDate && featuredStatus.endDate !== featuredStatus.startDate
-                      ? `${formatDateMono(featuredStatus.startDate)} – ${formatDateMono(featuredStatus.endDate)}`
-                      : formatDateMono(featuredStatus.startDate)}
-                </span>
-                {featuredEvent.region && <span>{featuredEvent.region}</span>}
-                <span className="inline-flex items-center gap-1">
-                  <MapPin size={14} />
-                  {featuredEvent.venue_name}
-                </span>
+              <div style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: 13, color: EDITORIAL_TOKENS.sub, marginTop: 12 }}>
+                {feat.dates}　·　{feat.region}　·　{featuredEvent.venue_name}
               </div>
 
-              <p className="text-[15px] text-[#6E6A63] leading-relaxed line-clamp-2">
-                {featuredEvent.description || featuredEvent.long_description || '臺東此時此地的重點藝文展演。'}
+              <p style={{ fontSize: 15, lineHeight: 1.85, color: EDITORIAL_TOKENS.sub, margin: '14px 0 0' }}>
+                {feat.line}
               </p>
 
-              <div className="pt-1 flex flex-wrap items-center gap-3">
+              <div style={{ display: 'flex', gap: 24, marginTop: 20, fontSize: 14 }}>
                 <button
                   type="button"
-                  onClick={() => setSelectedEvent(featuredEvent)}
-                  className="min-h-[44px] px-5 bg-[#B85035] hover:bg-[#9e422b] text-[#FAF8F4] text-sm font-medium rounded-[2px] transition-colors inline-flex items-center gap-1.5"
+                  className="cr-btn"
+                  onClick={() => setOpenEventId(isOpen ? null : featuredEvent.id)}
+                  style={{
+                    color: EDITORIAL_TOKENS.ink,
+                    borderBottom: `1px solid ${EDITORIAL_TOKENS.ink}`,
+                    paddingBottom: 2,
+                    minHeight: 44,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                  }}
                 >
-                  <span>閱讀詳情</span>
-                  <ArrowUpRight size={15} />
+                  {isOpen ? '收合' : '閱讀詳情'}
                 </button>
-                <div className="min-w-[150px]">
-                  <AddItineraryButton event={featuredEvent} />
-                </div>
+                <button
+                  type="button"
+                  className="cr-btn"
+                  onClick={() => handleToggleSave(featuredEvent)}
+                  style={{
+                    color: isSaved ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.sub,
+                    minHeight: 44,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                  }}
+                >
+                  {isSaved ? '✓ 已收藏' : '＋ 收藏'}
+                </button>
               </div>
-            </div>
-          </div>
-        </section>
-      )}
 
-      {/* ── 三、當期活動目錄（僅呈現有真實圖片之活動，2欄雜誌圖文卡） ── */}
-      <section className="w-full">
+              {isOpen && <div className="cr-detail-grid">{renderDetailNode(featuredEvent)}</div>}
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* ── 三、雙欄書頁式活動目錄（.cr-catalog） ── */}
+      <section style={{ paddingTop: 40 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'baseline',
+            marginBottom: 8,
+          }}
+        >
+          <span style={{ fontSize: 12, letterSpacing: '0.18em', color: EDITORIAL_TOKENS.sub }}>
+            {isFiltering ? 'STAY CATALOG' : 'CURRENT CATALOG'}
+          </span>
+          <span className="font-editorial-mono" style={{ fontSize: 12, color: EDITORIAL_TOKENS.sub }}>
+            {catalogEvents.length} ITEMS
+          </span>
+        </div>
+
         {currentEvents.length === 0 ? (
-          <div className="py-16 text-center border border-[rgba(30,29,26,0.10)] bg-[#F2EFE9] rounded-[2px] flex flex-col items-center px-6">
-            <CalendarX className="text-[#6E6A63] mb-3" size={32} />
-            <p className="font-serif text-lg text-[#1E1D1A] mb-1">這段期間暫無符合的活動</p>
-            <p className="text-[15px] text-[#6E6A63]">試著放寬日期區間、地區或活動類型。</p>
+          <div style={{ padding: '56px 0', borderTop: `1px solid ${EDITORIAL_TOKENS.hair}`, color: EDITORIAL_TOKENS.sub, fontSize: 15 }}>
+            這段期間暫無符合條件的活動，請試著調整日期或篩選條件。
           </div>
         ) : (
-          <>
-            {photoCatalogEvents.length > 0 && (
-              <div className="mb-12">
-                <div className="mb-5 pb-3 border-b border-[rgba(30,29,26,0.10)] flex items-baseline justify-between">
-                  <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#1E1D1A]">
-                    {isFiltering ? '停留期間活動目錄' : '當期活動目錄'}
-                  </h2>
-                  <span className="font-editorial-mono text-xs text-[#6E6A63]">
-                    {photoCatalogEvents.length} ITEMS
-                  </span>
-                </div>
+          <div id="tour-event-grid" className="cr-catalog">
+            {catalogEvents.map((ev, idx) => {
+              const item = getEventDisplayProps(ev);
+              const indexNo = String(idx + 2).padStart(2, '0');
+              const isOpen = openEventId === ev.id;
+              const isSaved = plannedEvents.some(p => p.id === ev.id);
 
-                <div id="tour-event-grid" className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0">
-                  {photoCatalogEvents.map((event) => {
-                    const isAdded = plannedEvents.some(p => p.id === event.id);
-                    return (
-                      <EventCard
-                        key={event.id}
-                        event={event}
-                        todayStr={TODAY}
-                        tripStart={startDate}
-                        tripEnd={endDate}
-                        isAdded={isAdded}
-                        onQuickAdd={handleQuickAdd}
-                        onOpenDetail={setSelectedEvent}
-                        onImageError={handleImageError}
-                        onMouseEnter={() => setHoveredEventId(event.id)}
-                        onMouseLeave={() => setHoveredEventId(null)}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* ── 四、更多藝文檔期（文字索引：無圖／破圖活動採瑞士刊物列表） ── */}
-            {textIndexEvents.length > 0 && (
-              <div className="mb-12">
-                <div className="mb-4 pb-3 border-b border-[rgba(30,29,26,0.10)] flex items-baseline justify-between">
-                  <div>
-                    <p className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase mb-1">
-                      PROGRAM INDEX
-                    </p>
-                    <h2 className="font-serif font-bold text-xl text-[#1E1D1A]">
-                      更多藝文檔期（文字索引）
-                    </h2>
-                  </div>
-                  <span className="font-editorial-mono text-xs text-[#6E6A63]">
-                    {textIndexEvents.length} ENTRIES
-                  </span>
-                </div>
-
-                <ul className="divide-y divide-[rgba(30,29,26,0.10)] border-b border-[rgba(30,29,26,0.10)]">
-                  {textIndexEvents.map((event) => {
-                    const ds = getEventDateStatus(event, TODAY, startDate, endDate);
-                    const dateText = ds.isInvalid
-                      ? '日期待確認'
-                      : ds.endDate && ds.endDate !== ds.startDate
-                        ? `${formatDateMono(ds.startDate)} – ${formatDateMono(ds.endDate)}`
-                        : formatDateMono(ds.startDate);
-                    const isAdded = plannedEvents.some(p => p.id === event.id);
-
-                    return (
-                      <li
-                        key={event.id}
-                        onClick={() => setSelectedEvent(event)}
-                        onMouseEnter={() => setHoveredEventId(event.id)}
-                        onMouseLeave={() => setHoveredEventId(null)}
-                        className="py-4 px-1 hover:bg-[#F2EFE9]/70 transition-colors cursor-pointer"
-                      >
-                        {/* 桌機水平對齊 / 手機精簡兩行 */}
-                        <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
-                          {/* 日期 + 狀態（手機第一行） */}
-                          <div className="flex items-center justify-between md:justify-start gap-3 md:w-52 shrink-0">
-                            <span className="font-editorial-mono text-[13px] text-[#6E6A63]">
-                              {dateText}
-                            </span>
-                            {ds.label && (
-                              <span
-                                className={
-                                  ds.isWarning
-                                    ? 'md:hidden text-[11px] px-2 py-0.5 border border-[rgba(30,29,26,0.18)] text-[#6E6A63] rounded-[2px]'
-                                    : 'md:hidden text-[11px] font-medium px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]'
-                                }
-                              >
-                                {ds.label}
-                              </span>
-                            )}
-                          </div>
-
-                          {/* 標題 */}
-                          <div className="flex-1 min-w-0">
-                            <h3 className="font-serif font-bold text-[17px] text-[#1E1D1A] leading-snug line-clamp-2 md:truncate">
-                              {event.title}
-                            </h3>
-                            <p className="md:hidden text-xs text-[#6E6A63] mt-0.5 truncate">
-                              {event.region ? `${event.region} · ` : ''}{event.venue_name}
-                            </p>
-                          </div>
-
-                          {/* 地區與場地（桌機） */}
-                          <div className="hidden md:flex items-center gap-1.5 w-48 shrink-0 text-sm text-[#6E6A63] truncate">
-                            <span className="truncate">
-                              {event.region ? `${event.region}｜` : ''}{event.venue_name}
-                            </span>
-                          </div>
-
-                          {/* 狀態標記（桌機） */}
-                          <div className="hidden md:flex w-36 shrink-0 justify-end">
-                            {ds.label && (
-                              <span
-                                className={
-                                  ds.isWarning
-                                    ? 'text-xs px-2 py-0.5 border border-[rgba(30,29,26,0.18)] text-[#6E6A63] rounded-[2px] truncate'
-                                    : 'text-xs font-medium px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]'
-                                }
-                              >
-                                {ds.label}
-                              </span>
-                            )}
-                          </div>
-
-                          {/* 操作按鈕 */}
-                          <div className="flex items-center justify-end gap-2 shrink-0 pt-1 md:pt-0">
-                            <button
-                              type="button"
-                              onClick={(e) => handleQuickAdd(e, event)}
-                              className={[
-                                'min-h-[44px] px-3 text-xs font-medium rounded-[2px] border transition-colors inline-flex items-center gap-1',
-                                isAdded
-                                  ? 'bg-[#B85035] border-[#B85035] text-[#FAF8F4]'
-                                  : 'bg-[#FAF8F4] border-[rgba(30,29,26,0.20)] text-[#1E1D1A] hover:border-[#B85035] hover:text-[#B85035]',
-                              ].join(' ')}
-                            >
-                              {isAdded ? <Check size={14} /> : <Plus size={14} />}
-                              <span>{isAdded ? '已加入' : '加入路線'}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedEvent(event);
-                              }}
-                              className="min-h-[44px] px-2 text-xs font-medium text-[#1E1D1A] hover:text-[#B85035] inline-flex items-center gap-1"
-                            >
-                              <span>詳情</span>
-                              <ArrowUpRight size={14} />
-                            </button>
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </>
+              return (
+                <EditorialEventItem
+                  key={ev.id}
+                  event={item}
+                  indexNo={indexNo}
+                  inStay={item.inStay}
+                  statusLabel={item.statusLabel}
+                  isOpen={isOpen}
+                  isSaved={isSaved}
+                  onToggleOpen={() => setOpenEventId(isOpen ? null : ev.id)}
+                  onToggleSave={() => handleToggleSave(ev)}
+                  onMouseEnter={() => setHoveredEventId(ev.id)}
+                  onMouseLeave={() => setHoveredEventId(null)}
+                  detailNode={renderDetailNode(ev)}
+                />
+              );
+            })}
+          </div>
         )}
 
+        {/* 若多留幾天 */}
         {isFiltering && missedEvents.length > 0 && (
-          <div className="mt-14 pt-8 border-t border-[rgba(30,29,26,0.10)]">
-            <div className="mb-6">
-              <p className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#B85035] uppercase mb-1">
-                EXTEND YOUR STAY
-              </p>
-              <h3 className="font-serif font-bold text-xl text-[#1E1D1A] mb-1">
-                若多留幾天，還可以遇見
-              </h3>
-              <p className="text-[15px] text-[#6E6A63]">
-                離開後 7 日內即將登場的臺東藝文活動。
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0">
-              {missedEvents.map((event) => (
-                <div key={event.id} className="flex flex-col gap-2">
-                  <EventCard
-                    event={event}
-                    todayStr={TODAY}
-                    tripStart={startDate}
-                    tripEnd={endDate}
-                    onOpenDetail={setSelectedEvent}
-                    onImageError={handleImageError}
-                    onMouseEnter={() => setHoveredEventId(event.id)}
-                    onMouseLeave={() => setHoveredEventId(null)}
+          <div style={{ marginTop: 48, paddingTop: 32, borderTop: `1px solid ${EDITORIAL_TOKENS.hair}` }}>
+            <p className="font-editorial-mono" style={{ fontSize: 11, letterSpacing: '0.18em', color: EDITORIAL_TOKENS.accent, margin: '0 0 6px' }}>
+              EXTEND YOUR STAY
+            </p>
+            <h3 style={{ fontFamily: EDITORIAL_TOKENS.serif, fontSize: 22, fontWeight: 600, margin: '0 0 20px' }}>
+              若多留幾天，還可以遇見
+            </h3>
+            <div className="cr-catalog">
+              {missedEvents.map((ev, idx) => {
+                const item = getEventDisplayProps(ev);
+                const indexNo = `E${idx + 1}`;
+                const isOpen = openEventId === ev.id;
+                const isSaved = plannedEvents.some(p => p.id === ev.id);
+                return (
+                  <EditorialEventItem
+                    key={ev.id}
+                    event={item}
+                    indexNo={indexNo}
+                    inStay={false}
+                    statusLabel={item.statusLabel}
+                    isOpen={isOpen}
+                    isSaved={isSaved}
+                    onToggleOpen={() => setOpenEventId(isOpen ? null : ev.id)}
+                    onToggleSave={() => handleStayLonger(ev)}
+                    detailNode={renderDetailNode(ev)}
                   />
-                  <button
-                    type="button"
-                    onClick={(e) => handleStayLonger(e, event)}
-                    className="min-h-[44px] w-full border border-[rgba(30,29,26,0.20)] hover:border-[#B85035] text-[#1E1D1A] hover:text-[#B85035] text-sm font-medium rounded-[2px] transition-colors"
-                  >
-                    多留一天並排入此活動
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
       </section>
 
-      {/* ── 五、場域分布（獨立寬版地圖區塊，低彩度暖紙濾鏡） ── */}
-      <section className="mt-14 pt-8 border-t border-[rgba(30,29,26,0.10)] w-full">
-        <div className="mb-4 flex items-baseline justify-between">
-          <div>
-            <p className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase mb-1">
-              FIELD MAP
-            </p>
-            <h2 className="font-serif font-bold text-xl text-[#1E1D1A]">
-              場域分布
-            </h2>
-          </div>
-          <span className="font-editorial-mono text-xs text-[#6E6A63]">
+      {/* ── 四、場域分布地圖 ── */}
+      <section style={{ marginTop: 56, paddingTop: 32, borderTop: `1px solid ${EDITORIAL_TOKENS.hair}` }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 16 }}>
+          <span style={{ fontSize: 12, letterSpacing: '0.18em', color: EDITORIAL_TOKENS.sub }}>
+            FIELD MAP
+          </span>
+          <span className="font-editorial-mono" style={{ fontSize: 12, color: EDITORIAL_TOKENS.sub }}>
             {currentEvents.length} LOCATIONS
           </span>
         </div>
         <div
-          className="relative w-full max-w-full min-w-0 h-[320px] sm:h-[400px] md:h-[440px] overflow-hidden border border-[rgba(30,29,26,0.10)] rounded-[2px] bg-[#F2EFE9]"
-          style={{ filter: 'saturate(0.65) sepia(0.12)' }}
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: 380,
+            overflow: 'hidden',
+            background: EDITORIAL_TOKENS.posterBg,
+            filter: 'saturate(0.65) sepia(0.12)',
+          }}
         >
           <EventsMapDynamic events={currentEvents} />
         </div>
       </section>
-
-      <EventDetailModal event={selectedEvent} onClose={() => setSelectedEvent(null)} />
     </>
   );
 }

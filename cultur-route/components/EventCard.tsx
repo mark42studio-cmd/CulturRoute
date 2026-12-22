@@ -1,259 +1,297 @@
 ﻿'use client';
 
 import React, { useEffect, useState } from 'react';
-import { MapPin, ArrowUpRight, Plus, Check } from 'lucide-react';
-import type { Event } from '@/types';
-import {
-  isValidPosterUrl,
-  formatDateMono,
-  getEventDateStatus,
-} from '@/lib/eventUtils';
 
-interface EventProps {
-  event: Event;
-  todayStr: string;
-  tripStart?: string;
-  tripEnd?: string;
-  isAdded?: boolean;
-  onQuickAdd?: (e: React.MouseEvent, event: Event) => void;
-  onOpenDetail?: (event: Event) => void;
-  onImageError?: (eventId: string) => void;
-  onMouseEnter?: () => void;
-  onMouseLeave?: () => void;
+export const EDITORIAL_TOKENS = {
+  bg: '#FAF8F4',
+  ink: '#1E1D1A',
+  sub: '#6E6A63',
+  accent: '#B85035',
+  posterBg: '#EFEAE1',
+  hair: 'rgba(0, 0, 0, 0.08)',
+  serif: "var(--font-noto-serif-tc), 'Noto Serif TC', 'Source Han Serif TC', 'Songti TC', Georgia, serif",
+  sans: "var(--font-noto-sans-tc), 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif",
+  mono: "var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace",
+} as const;
+
+/** 期間狀態小圓點 */
+export function StatusDot({ on }: { on: boolean }) {
+  return (
+    <span
+      style={{
+        width: 7,
+        height: 7,
+        borderRadius: 999,
+        background: on ? EDITORIAL_TOKENS.accent : 'transparent',
+        border: `1px solid ${on ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.sub}`,
+        display: 'inline-block',
+        flex: '0 0 auto',
+      }}
+    />
+  );
 }
 
-/** 獨立刊物風預設海報：和紙淺底 + 1px 細框 + Noto Serif TC 標題 + 等寬日期 */
-export const TypographicPoster = ({
-  title,
-  startDate,
-  endDate,
-  isInvalidDate,
-  venueName,
+/**
+ * 3:4 活動縮圖／海報
+ * - 有合法 imageUrl 時直接滿版裁切顯示（無白框、無陰影）
+ * - 無圖或載入失敗時自動降級為純文字極簡展覽海報
+ */
+export function EventPoster({
+  no,
+  shortTitle,
+  dates,
+  imageUrl,
+  size = 'thumb',
 }: {
-  title: string;
-  startDate: string;
-  endDate: string;
-  isInvalidDate: boolean;
-  venueName?: string;
-}) => {
-  const dateLine = isInvalidDate
-    ? 'DATE TO BE CONFIRMED'
-    : endDate && endDate !== startDate
-      ? `${formatDateMono(startDate)} — ${formatDateMono(endDate)}`
-      : formatDateMono(startDate);
-
-  return (
-    <div
-      className="absolute inset-0 bg-[#F2EFE9] p-4 flex flex-col justify-between select-none"
-      aria-label={title}
-    >
-      <div className="h-full w-full border border-[rgba(30,29,26,0.14)] p-4 flex flex-col justify-between bg-[#FAF8F4]/60">
-        <div className="flex items-center justify-between gap-2 border-b border-[rgba(30,29,26,0.10)] pb-2">
-          <span className="font-editorial-mono text-[10px] tracking-[0.18em] text-[#6E6A63] uppercase">
-            TAITUNG ARCHIVE
-          </span>
-          <span className="font-editorial-mono text-[11px] text-[#6E6A63]">
-            {dateLine}
-          </span>
-        </div>
-
-        <div className="my-auto py-3">
-          <p className="font-serif font-bold text-lg sm:text-xl text-[#1E1D1A] leading-snug line-clamp-3">
-            {title}
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between gap-2 border-t border-[rgba(30,29,26,0.10)] pt-2">
-          <span className="text-xs text-[#6E6A63] truncate">
-            {venueName || '臺東'}
-          </span>
-          <span className="font-editorial-mono text-[10px] tracking-[0.16em] text-[#6E6A63] uppercase shrink-0">
-            CULTUREROUTE.TW
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/** 統一海報元件：滿版貼齊（object-cover object-top）；任一無圖或 onError 立即降級並通知父層 */
-export const EventPoster = ({
-  event,
-  startDate,
-  endDate,
-  isInvalidDate,
-  fit = 'cover',
-  onImageError,
-}: {
-  event: Event;
-  startDate: string;
-  endDate: string;
-  isInvalidDate: boolean;
-  fit?: 'cover' | 'contain';
-  onImageError?: (eventId: string) => void;
-}) => {
-  const rawImageUrl = event.image_captured || event.engagement_metrics?.image_captured;
-  const isSafeUrl = isValidPosterUrl(rawImageUrl);
-  const imageUrl = isSafeUrl && rawImageUrl ? encodeURI(rawImageUrl) : null;
-  const [imgError, setImgError] = useState(false);
+  no: string;
+  shortTitle: string;
+  dates: string;
+  imageUrl?: string | null;
+  size?: 'hero' | 'thumb';
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const isThumb = size === 'thumb';
 
   useEffect(() => {
-    setImgError(false);
-  }, [imageUrl, event.id]);
+    setImgFailed(false);
+  }, [imageUrl]);
 
-  const handleFail = () => {
-    setImgError(true);
-    onImageError?.(event.id);
-  };
-
-  if (!imageUrl || imgError) {
+  if (imageUrl && !imgFailed) {
     return (
-      <TypographicPoster
-        title={event.title}
-        startDate={startDate}
-        endDate={endDate}
-        isInvalidDate={isInvalidDate}
-        venueName={event.venue_name}
-      />
+      <div
+        style={{
+          aspectRatio: '3 / 4',
+          width: '100%',
+          background: EDITORIAL_TOKENS.posterBg,
+          overflow: 'hidden',
+        }}
+      >
+        <img
+          src={imageUrl}
+          alt={shortTitle}
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+          onLoad={(e) => {
+            if (e.currentTarget.naturalWidth === 0) setImgFailed(true);
+          }}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            display: 'block',
+          }}
+        />
+      </div>
     );
   }
 
   return (
-    <img
-      src={imageUrl}
-      alt={event.title}
-      loading="lazy"
-      className={fit === 'cover' ? 'w-full h-full object-cover object-top' : 'w-full h-full object-contain'}
-      onError={handleFail}
-      onLoad={(e) => {
-        if (e.currentTarget.naturalWidth === 0) handleFail();
+    <div
+      style={{
+        aspectRatio: '3 / 4',
+        width: '100%',
+        background: EDITORIAL_TOKENS.posterBg,
+        color: EDITORIAL_TOKENS.ink,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        padding: isThumb ? '10px 9px' : '20px 18px',
+        overflow: 'hidden',
+        fontFamily: EDITORIAL_TOKENS.serif,
+        boxSizing: 'border-box',
       }}
-    />
-  );
-};
-
-const EventCard = ({
-  event,
-  todayStr,
-  tripStart,
-  tripEnd,
-  isAdded = false,
-  onQuickAdd,
-  onOpenDetail,
-  onImageError,
-  onMouseEnter,
-  onMouseLeave,
-}: EventProps) => {
-  const dateStatus = getEventDateStatus(event, todayStr, tripStart, tripEnd);
-
-  const dateDisplay = dateStatus.isInvalid
-    ? '日期待確認'
-    : dateStatus.endDate && dateStatus.endDate !== dateStatus.startDate
-      ? `${formatDateMono(dateStatus.startDate)} – ${formatDateMono(dateStatus.endDate)}`
-      : formatDateMono(dateStatus.startDate);
-
-  const hasCoords = typeof event.latitude === 'number' && typeof event.longitude === 'number';
-
-  return (
-    <article
-      className="flex flex-col h-full w-full min-w-0 bg-[#FAF8F4] border border-[rgba(30,29,26,0.10)] rounded-[2px] hover:border-[rgba(30,29,26,0.35)] transition-colors cursor-pointer overflow-hidden"
-      onClick={() => onOpenDetail?.(event)}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
     >
-      {/* ── 海報框：滿版緊密貼合卡片上緣（aspect-[16/10] object-cover object-top） ── */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F2EFE9] border-b border-[rgba(30,29,26,0.10)]">
-        <EventPoster
-          event={event}
-          startDate={dateStatus.startDate}
-          endDate={dateStatus.endDate}
-          isInvalidDate={dateStatus.isInvalid}
-          fit="cover"
-          onImageError={onImageError}
-        />
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          fontFamily: EDITORIAL_TOKENS.mono,
+          fontSize: isThumb ? 8 : 10,
+          letterSpacing: isThumb ? 0.6 : 1.5,
+          opacity: 0.72,
+        }}
+      >
+        <span>{isThumb ? 'ROUTE' : 'CULTURE ROUTE'}</span>
+        <span>{no}</span>
       </div>
 
-      {/* ── 目錄內容區 ── */}
-      <div className="flex flex-col flex-1 p-5 gap-3">
-        {/* 日期 + 停留期間狀態標記 */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="font-editorial-mono text-[13px] text-[#6E6A63]">
-            {dateDisplay}
-          </span>
-          <div className="flex items-center gap-2">
-            {dateStatus.label && (
-              <span
-                className={
-                  dateStatus.isWarning
-                    ? 'text-xs px-2 py-0.5 border border-[rgba(30,29,26,0.18)] text-[#6E6A63] rounded-[2px]'
-                    : 'text-xs font-medium px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]'
-                }
-              >
-                {dateStatus.label}
-              </span>
-            )}
-            {event.region && (
-              <span className="text-xs text-[#6E6A63]">{event.region}</span>
-            )}
+      <div
+        style={{
+          fontSize: isThumb ? 15 : 28,
+          lineHeight: isThumb ? 1.35 : 1.25,
+          fontWeight: 600,
+          letterSpacing: isThumb ? 0.5 : 1.5,
+          writingMode: isThumb ? 'horizontal-tb' : 'vertical-rl',
+          alignSelf: isThumb ? 'flex-start' : 'center',
+          maxHeight: isThumb ? 'none' : '62%',
+          wordBreak: 'break-word',
+          overflow: 'hidden',
+        }}
+      >
+        {shortTitle}
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 6 }}>
+        <span style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: isThumb ? 8 : 10, letterSpacing: 0.4 }}>
+          {dates.replace('站上寫 ', '')}
+        </span>
+        <span
+          style={{
+            width: isThumb ? 12 : 22,
+            height: 1,
+            background: EDITORIAL_TOKENS.accent,
+            display: 'inline-block',
+            marginBottom: 4,
+            flexShrink: 0,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** 單筆活動列（無外框、1px 上細線、左小直圖＋右文字） */
+export function EditorialEventItem({
+  event,
+  indexNo,
+  inStay,
+  statusLabel,
+  isOpen,
+  isSaved,
+  onToggleOpen,
+  onToggleSave,
+  onMouseEnter,
+  onMouseLeave,
+  detailNode,
+}: {
+  event: {
+    id: string;
+    title: string;
+    shortTitle: string;
+    region: string;
+    kind: string;
+    dates: string;
+    line: string;
+    imageUrl?: string | null;
+  };
+  indexNo: string;
+  inStay: boolean;
+  statusLabel: string;
+  isOpen: boolean;
+  isSaved: boolean;
+  onToggleOpen: () => void;
+  onToggleSave: () => void;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
+  detailNode?: React.ReactNode;
+}) {
+  return (
+    <article
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      style={{
+        borderTop: `1px solid ${EDITORIAL_TOKENS.hair}`,
+        padding: '28px 0',
+        opacity: inStay ? 1 : 0.58,
+      }}
+    >
+      <div className="cr-card-row">
+        <button type="button" className="cr-btn" onClick={onToggleOpen} aria-label={event.title}>
+          <EventPoster
+            no={indexNo}
+            shortTitle={event.shortTitle}
+            dates={event.dates}
+            imageUrl={event.imageUrl}
+            size="thumb"
+          />
+        </button>
+
+        <div style={{ minWidth: 0 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: 12,
+              fontSize: 12,
+              color: EDITORIAL_TOKENS.sub,
+              letterSpacing: 1,
+            }}
+          >
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {event.region}　／　{event.kind}
+            </span>
+            <span
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                color: inStay ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.sub,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              <StatusDot on={inStay} />
+              {statusLabel}
+            </span>
           </div>
-        </div>
 
-        {/* 標題 */}
-        <h3 className="font-serif font-bold text-[19px] text-[#1E1D1A] leading-snug line-clamp-2 break-words">
-          {event.title}
-        </h3>
+          <button type="button" className="cr-btn" onClick={onToggleOpen} style={{ display: 'block', marginTop: 10 }}>
+            <h3
+              style={{
+                fontFamily: EDITORIAL_TOKENS.serif,
+                fontSize: 21,
+                lineHeight: 1.5,
+                fontWeight: 600,
+                margin: 0,
+                color: EDITORIAL_TOKENS.ink,
+              }}
+            >
+              {event.title}
+            </h3>
+          </button>
 
-        {/* 摘要：內文字級 >= 15px */}
-        <p className="text-[15px] text-[#6E6A63] line-clamp-2 leading-relaxed">
-          {event.description || event.long_description || '臺東藝文展演活動。'}
-        </p>
-
-        {/* 底部場地與操作 */}
-        <div className="mt-auto pt-4 border-t border-[rgba(30,29,26,0.10)] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 min-w-0 text-[13px] text-[#6E6A63]">
-            <MapPin size={14} className="shrink-0 text-[#6E6A63]" />
-            <span className="truncate">{event.venue_name}</span>
-            {!hasCoords && (
-              <span className="shrink-0 text-[11px] text-[#6E6A63]/70">（未標座標）</span>
-            )}
+          <div style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: 13, color: EDITORIAL_TOKENS.sub, marginTop: 8 }}>
+            {event.dates}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {onQuickAdd && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onQuickAdd(e, event);
-                }}
-                aria-label={isAdded ? '已加入我的路線' : '加入我的路線'}
-                className={[
-                  'min-h-[44px] px-3 text-xs font-medium rounded-[2px] border transition-colors flex items-center gap-1',
-                  isAdded
-                    ? 'bg-[#B85035] border-[#B85035] text-[#FAF8F4]'
-                    : 'bg-[#FAF8F4] border-[rgba(30,29,26,0.20)] text-[#1E1D1A] hover:border-[#B85035] hover:text-[#B85035]',
-                ].join(' ')}
-              >
-                {isAdded ? <Check size={14} /> : <Plus size={14} />}
-                <span>{isAdded ? '已加入' : '加入路線'}</span>
-              </button>
-            )}
+          <p style={{ fontSize: 15, lineHeight: 1.8, color: EDITORIAL_TOKENS.sub, margin: '8px 0 0' }}>
+            {event.line}
+          </p>
+
+          <div style={{ display: 'flex', gap: 20, marginTop: 14, fontSize: 13 }}>
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenDetail?.(event);
+              className="cr-btn"
+              onClick={onToggleOpen}
+              style={{
+                color: EDITORIAL_TOKENS.ink,
+                borderBottom: `1px solid ${EDITORIAL_TOKENS.hair}`,
+                paddingBottom: 2,
+                minHeight: 44,
+                display: 'inline-flex',
+                alignItems: 'center',
               }}
-              className="min-h-[44px] px-2.5 text-xs font-medium text-[#1E1D1A] hover:text-[#B85035] transition-colors flex items-center gap-1"
             >
-              <span>閱讀詳情</span>
-              <ArrowUpRight size={14} />
+              {isOpen ? '收合' : '閱讀詳情'}
+            </button>
+            <button
+              type="button"
+              className="cr-btn"
+              onClick={onToggleSave}
+              style={{
+                color: isSaved ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.sub,
+                minHeight: 44,
+                display: 'inline-flex',
+                alignItems: 'center',
+              }}
+            >
+              {isSaved ? '✓ 已收藏' : '＋ 收藏'}
             </button>
           </div>
         </div>
       </div>
+
+      {isOpen && detailNode && <div className="cr-detail-grid">{detailNode}</div>}
     </article>
   );
-};
-
-export default EventCard;
+}

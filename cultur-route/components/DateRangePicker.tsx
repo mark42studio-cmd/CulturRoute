@@ -140,13 +140,13 @@ export default function DateRangePicker({ startDate, endDate, onSelect }: Props)
 
   return (
     <div ref={containerRef} className="relative w-full">
-      {/* ── Trigger Button ── */}
+      {/* ── Trigger Button（純文字＋細底線）── */}
       <button
         type="button"
         onClick={openPicker}
-        className="w-full min-h-[44px] bg-[#FAF8F4] border border-[rgba(30,29,26,0.18)] rounded-[2px] px-4 py-2.5 text-left flex items-center gap-3 hover:border-[#B85035] transition-colors"
+        className="w-full min-h-[44px] bg-transparent border-b border-[rgba(0,0,0,0.15)] hover:border-[#B85035] px-0 py-2 text-left flex items-center gap-2.5 transition-colors"
       >
-        <CalendarDays size={16} className="text-[#6E6A63] shrink-0" />
+        <CalendarDays size={15} className="text-[#6E6A63] shrink-0" />
         <span className={`text-sm font-editorial-mono ${hasSelection ? 'text-[#1E1D1A]' : 'text-[#6E6A63]'}`}>
           {formatLabel(range?.from, range?.to)}
         </span>

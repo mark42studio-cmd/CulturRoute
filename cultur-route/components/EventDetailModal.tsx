@@ -71,14 +71,16 @@ export default function EventDetailModal({ event, onClose }: Props) {
 
   const innerContent = (
     <div className="bg-[#FAF8F4] text-[#1E1D1A]">
-      {/* 海報區：原比例完整呈現，破圖自動降級 TAITUNG ARCHIVE */}
-      <div className="relative aspect-[4/3] w-full bg-[#F2EFE9] border-b border-[rgba(30,29,26,0.10)] p-3">
+      {/* 海報區 */}
+      <div className="relative aspect-[3/4] max-h-80 w-full mx-auto bg-[#EFEAE1] border-b border-[rgba(0,0,0,0.08)] overflow-hidden">
         <EventPoster
-          event={event}
-          startDate={dateStatus.startDate}
-          endDate={dateStatus.endDate}
-          isInvalidDate={dateStatus.isInvalid}
-          fit="contain"
+          no="01"
+          shortTitle={event.title.slice(0, 14)}
+          dates={dateLine}
+          imageUrl={
+            (event.image_captured || event.engagement_metrics?.image_captured) ?? null
+          }
+          size="hero"
         />
       </div>
 
