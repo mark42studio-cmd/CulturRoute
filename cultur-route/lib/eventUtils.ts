@@ -41,6 +41,8 @@ export const isValidPosterUrl = (rawUrl?: string | null): boolean => {
 
 export interface EventDateStatus {
   isInvalid: boolean;
+  isLongSpan: boolean;
+  isWarning: boolean;
   startDate: string;
   endDate: string;
   isOngoingToday: boolean;
@@ -48,9 +50,17 @@ export interface EventDateStatus {
   label: string | null;
 }
 
+function diffDays(startStr: string, endStr: string): number {
+  const [sy, sm, sd] = startStr.split('-').map(Number);
+  const [ey, em, ed] = endStr.split('-').map(Number);
+  if (!sy || !ey) return 0;
+  return Math.round((new Date(ey, em - 1, ed).getTime() - new Date(sy, sm - 1, sd).getTime()) / 86_400_000);
+}
+
 /**
  * 統一計算活動日期合法性與停留期間狀態：
- * - 若起始日無效或結束日早於起始日，標示「日期待確認」，不誤標進行中。
+ * - 若起始日無效或結束日早於起始日，標示「日期待確認」。
+ * - 若展期超過 180 天（如跨整年異常資料），標示「展期較長，請以官網為準」避免誤導。
  */
 export const getEventDateStatus = (
   event: Event,
@@ -65,6 +75,8 @@ export const getEventDateStatus = (
   if (!eStart || !eEnd || eEnd < eStart) {
     return {
       isInvalid: true,
+      isLongSpan: false,
+      isWarning: true,
       startDate: eStart,
       endDate: eEnd,
       isOngoingToday: false,
@@ -73,11 +85,14 @@ export const getEventDateStatus = (
     };
   }
 
+  const isLongSpan = diffDays(eStart, eEnd) > 180;
   const isWithinTrip = Boolean(tripStart && tripEnd && eStart <= tripEnd && eEnd >= tripStart);
   const isOngoingToday = todayStr >= eStart && todayStr <= eEnd;
 
   let label: string | null = null;
-  if (tripStart && tripEnd) {
+  if (isLongSpan) {
+    label = '展期較長，請以官網為準';
+  } else if (tripStart && tripEnd) {
     label = isWithinTrip ? '期間內' : null;
   } else if (isOngoingToday) {
     label = '進行中';
@@ -85,6 +100,8 @@ export const getEventDateStatus = (
 
   return {
     isInvalid: false,
+    isLongSpan,
+    isWarning: isLongSpan,
     startDate: eStart,
     endDate: eEnd,
     isOngoingToday,

@@ -24,6 +24,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
   - 修正 `_next/image` 400（過濾 `.aspx`/HTML 頁與 `encrypted-tbn` 低畫質縮圖）、新增日期矛盾標示「日期待確認」、前端 `dedupeEvents()` 去重、`/itinerary` 同步刊物化＋手機底部「我的路線（N）」固定條，並修正 `culturroute.tw` 拼字為 `CULTUREROUTE.TW`。
   - 完成 `next build` 與 `1440×900`／`390×844` 實測驗證（無橫向溢出、0 筆 `_next/image` 400）。
   - 第二輪精修：移除 `layout.tsx` 內的 `ItinerarySidebar`（藍色 FAB 與舊版側邊抽屜）並於頁首加入「我的路線 →」；抽離統一 `EventPoster` 元件確保任何破圖立即降級為 `TAITUNG ARCHIVE` 純文字海報；將「場域分布」地圖移至活動目錄下方並套用 `saturate(0.65) sepia(0.12)`；加強 `dedupeEvents()` 長標題子字串去重（合併花東鐵路百年特展重複筆）。
+  - 第三輪分區與首屏精修：實作「有圖活動（滿版 `aspect-[16/10] object-cover object-top` 雙欄圖文卡）」與「無圖／破圖活動（`更多藝文檔期（文字索引）` 瑞士列表）」分區呈現；從「當期活動目錄」排除「本期編輯焦點」避免重複；壓縮刊頭與篩選區高度（手機隱藏頂部重複「我的路線 →」），實測 `390×844` 首屏完整呈現焦點海報與標題；`eventUtils.ts` 新增 `> 180` 天長展期防呆標記「展期較長，請以官網為準」。
 
 ### 2026-12-21（Antigravity）
 **爬蟲 Gemini API 錯誤處理、跨年修正與三層去重強化**

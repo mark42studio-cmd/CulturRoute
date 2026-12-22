@@ -72,13 +72,13 @@ export default function EventDetailModal({ event, onClose }: Props) {
   const innerContent = (
     <div className="bg-[#FAF8F4] text-[#1E1D1A]">
       {/* 海報區：原比例完整呈現，破圖自動降級 TAITUNG ARCHIVE */}
-      <div className="relative aspect-[4/3] w-full bg-[#F2EFE9] border-b border-[rgba(30,29,26,0.10)]">
+      <div className="relative aspect-[4/3] w-full bg-[#F2EFE9] border-b border-[rgba(30,29,26,0.10)] p-3">
         <EventPoster
           event={event}
           startDate={dateStatus.startDate}
           endDate={dateStatus.endDate}
           isInvalidDate={dateStatus.isInvalid}
-          paddingClass="p-3"
+          fit="contain"
         />
       </div>
 

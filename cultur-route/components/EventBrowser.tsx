@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import EventCard, { EventPoster } from '@/components/EventCard';
 import AddItineraryButton from '@/components/AddItineraryButton';
 import EventDetailModal from '@/components/EventDetailModal';
 import DateRangePicker from '@/components/DateRangePicker';
-import { CalendarX, MapPin, ArrowUpRight } from 'lucide-react';
+import { CalendarX, MapPin, ArrowUpRight, Plus, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { useItineraryStore } from '@/store/useItineraryStore';
 import type { Event } from '@/types';
@@ -38,7 +38,7 @@ function addDaysStr(yyyyMmDd: string, days: number): string {
 function getNextWeekend(todayStr: string): { start: string; end: string } {
   const [y, m, d] = todayStr.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
-  const day = dt.getDay(); // 0 Sun .. 6 Sat
+  const day = dt.getDay();
   const daysToSat = day === 6 ? 0 : (6 - day);
   const sat = addDaysStr(todayStr, daysToSat);
   const sun = addDaysStr(sat, 1);
@@ -62,6 +62,11 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
   const [viewMode, setViewMode] = useState<'all' | '演出' | '講座' | '展覽' | '工作坊'>('all');
   const [districtFilter, setDistrictFilter] = useState<'all' | 'city' | 'sea' | 'mountain' | 'south' | 'island'>('all');
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const [brokenImageIds, setBrokenImageIds] = useState<Record<string, true>>({});
+
+  const handleImageError = useCallback((eventId: string) => {
+    setBrokenImageIds(prev => (prev[eventId] ? prev : { ...prev, [eventId]: true }));
+  }, []);
 
   const TODAY = useMemo(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }), []);
   const weekend = useMemo(() => getNextWeekend(TODAY), [TODAY]);
@@ -156,15 +161,42 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
     return aEnd - bEnd;
   });
 
-  // 本期編輯焦點：優先選有有效海報且日期正常的第一筆活動
+  const hasLoadedPoster = useCallback(
+    (ev: Event): boolean => {
+      const raw = ev.image_captured || ev.engagement_metrics?.image_captured;
+      return isValidPosterUrl(raw) && !brokenImageIds[ev.id];
+    },
+    [brokenImageIds],
+  );
+
+  // 本期編輯焦點：優先選「有真實載入圖片且日期合理」的第一筆
   const featuredEvent = useMemo(() => {
     if (currentEvents.length === 0) return null;
     return (
-      currentEvents.find(
-        ev => isValidPosterUrl(ev.image_captured) && !getEventDateStatus(ev, TODAY, startDate, endDate).isInvalid
-      ) ?? currentEvents[0]
+      currentEvents.find(ev => {
+        const ds = getEventDateStatus(ev, TODAY, startDate, endDate);
+        return hasLoadedPoster(ev) && !ds.isWarning;
+      }) ??
+      currentEvents.find(hasLoadedPoster) ??
+      currentEvents[0]
     );
-  }, [currentEvents, TODAY, startDate, endDate]);
+  }, [currentEvents, TODAY, startDate, endDate, hasLoadedPoster]);
+
+  // 分區呈現（且排除已作為「本期編輯焦點」的那筆）：
+  // 1) 有真實且載入成功圖片 → 「當期活動目錄」2欄雜誌圖文卡
+  // 2) 無圖或破圖 → 「更多藝文檔期（文字索引）」瑞士刊物列表
+  const remainingEvents = useMemo(
+    () => (featuredEvent ? currentEvents.filter(ev => ev.id !== featuredEvent.id) : currentEvents),
+    [currentEvents, featuredEvent],
+  );
+  const photoCatalogEvents = useMemo(
+    () => remainingEvents.filter(hasLoadedPoster),
+    [remainingEvents, hasLoadedPoster],
+  );
+  const textIndexEvents = useMemo(
+    () => remainingEvents.filter(ev => !hasLoadedPoster(ev)),
+    [remainingEvents, hasLoadedPoster],
+  );
 
   const handleStayLonger = (e: React.MouseEvent, event: Event) => {
     e.preventDefault();
@@ -229,11 +261,11 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
 
   return (
     <>
-      {/* ── 一、我在臺東的日期與篩選列 ── */}
-      <section id="tour-date-filter" className="mb-10 pb-6 border-b border-[rgba(30,29,26,0.10)] space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <h2 className="font-serif font-semibold text-base sm:text-lg text-[#1E1D1A]">
+      {/* ── 一、緊湊版「我在臺東的日期」與篩選列（確保手機第一屏可見焦點海報） ── */}
+      <section id="tour-date-filter" className="mb-5 pb-3 border-b border-[rgba(30,29,26,0.10)] space-y-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-serif font-semibold text-sm sm:text-base text-[#1E1D1A] shrink-0">
               我在臺東的日期
             </h2>
             {isFiltering && (
@@ -243,7 +275,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
             )}
           </div>
 
-          <div className="flex items-center gap-2 w-full md:w-auto md:min-w-[300px]">
+          <div className="flex items-center gap-2 w-full sm:w-auto sm:min-w-[280px]">
             <div className="flex-1 min-w-0">
               <DateRangePicker
                 startDate={startDate}
@@ -255,7 +287,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
               <button
                 type="button"
                 onClick={() => setTripDates('', '')}
-                className="shrink-0 min-h-[44px] px-3.5 text-xs font-medium text-[#6E6A63] hover:text-[#1E1D1A] border border-[rgba(30,29,26,0.18)] rounded-[2px] transition-colors"
+                className="shrink-0 min-h-[44px] px-3 text-xs font-medium text-[#6E6A63] hover:text-[#1E1D1A] border border-[rgba(30,29,26,0.18)] rounded-[2px] transition-colors"
               >
                 清除
               </button>
@@ -263,7 +295,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
           </div>
         </div>
 
-        {/* 快速日期文字選單（手機水平滾動、無捲軸、不折行、>=44px） */}
+        {/* 快速日期文字選單 */}
         <div className="flex items-center gap-4 border-b border-[rgba(30,29,26,0.10)] overflow-x-auto no-scrollbar">
           {(
             [
@@ -281,7 +313,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
                 type="button"
                 onClick={onClick}
                 className={[
-                  'shrink-0 min-h-[44px] px-1 text-[15px] whitespace-nowrap transition-colors border-b-2 -mb-[1px]',
+                  'shrink-0 min-h-[44px] px-1 text-sm whitespace-nowrap transition-colors border-b-2 -mb-[1px]',
                   active
                     ? 'border-[#B85035] text-[#B85035] font-medium'
                     : 'border-transparent text-[#6E6A63] hover:text-[#1E1D1A]',
@@ -293,13 +325,13 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
           })}
         </div>
 
-        {/* 地區與類型文字篩選（手機水平滾動、無 emoji、底線標示） */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+        {/* 地區與類型文字篩選（緊湊單列／雙列水平滑動） */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-5">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase shrink-0">
+            <span className="font-editorial-mono text-[10px] tracking-[0.18em] text-[#6E6A63] uppercase shrink-0">
               地區
             </span>
-            <div className="flex-1 min-w-0 flex items-center gap-4 overflow-x-auto no-scrollbar">
+            <div className="flex-1 min-w-0 flex items-center gap-3.5 overflow-x-auto no-scrollbar">
               {(
                 [
                   { key: 'all',      label: '全部' },
@@ -317,7 +349,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
                     type="button"
                     onClick={() => setDistrictFilter(key)}
                     className={[
-                      'shrink-0 min-h-[44px] px-1 text-[15px] whitespace-nowrap transition-colors border-b-2',
+                      'shrink-0 min-h-[44px] px-0.5 text-sm whitespace-nowrap transition-colors border-b-2',
                       active
                         ? 'border-[#B85035] text-[#B85035] font-medium'
                         : 'border-transparent text-[#6E6A63] hover:text-[#1E1D1A]',
@@ -330,13 +362,13 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
             </div>
           </div>
 
-          <div className="hidden sm:block w-px h-5 bg-[rgba(30,29,26,0.10)] shrink-0" />
+          <div className="hidden sm:block w-px h-4 bg-[rgba(30,29,26,0.10)] shrink-0" />
 
           <div id="tour-event-type-filter" className="flex items-center gap-3 min-w-0">
-            <span className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase shrink-0">
+            <span className="font-editorial-mono text-[10px] tracking-[0.18em] text-[#6E6A63] uppercase shrink-0">
               類型
             </span>
-            <div className="flex-1 min-w-0 flex items-center gap-4 overflow-x-auto no-scrollbar">
+            <div className="flex-1 min-w-0 flex items-center gap-3.5 overflow-x-auto no-scrollbar">
               {(
                 [
                   { key: 'all',  label: '全部' },
@@ -353,7 +385,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
                     type="button"
                     onClick={() => setViewMode(key)}
                     className={[
-                      'shrink-0 min-h-[44px] px-1 text-[15px] whitespace-nowrap transition-colors border-b-2',
+                      'shrink-0 min-h-[44px] px-0.5 text-sm whitespace-nowrap transition-colors border-b-2',
                       active
                         ? 'border-[#B85035] text-[#B85035] font-medium'
                         : 'border-transparent text-[#6E6A63] hover:text-[#1E1D1A]',
@@ -368,36 +400,43 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
         </div>
       </section>
 
-      {/* ── 二、本期編輯焦點 ── */}
+      {/* ── 二、本期編輯焦點（不與下方目錄重複，圖片滿版貼齊） ── */}
       {featuredEvent && featuredStatus && (
-        <section className="mb-12 bg-[#F2EFE9] border border-[rgba(30,29,26,0.10)] rounded-[2px] p-5 md:p-8">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-center">
+        <section className="mb-10 bg-[#F2EFE9] border border-[rgba(30,29,26,0.10)] rounded-[2px] overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
             <div
               onClick={() => setSelectedEvent(featuredEvent)}
-              className="md:col-span-5 relative aspect-[4/3] w-full bg-[#FAF8F4] border border-[rgba(30,29,26,0.10)] overflow-hidden cursor-pointer"
+              className="md:col-span-5 relative aspect-[16/10] w-full bg-[#EAE5DC] overflow-hidden cursor-pointer border-b md:border-b-0 md:border-r border-[rgba(30,29,26,0.10)]"
             >
               <EventPoster
                 event={featuredEvent}
                 startDate={featuredStatus.startDate}
                 endDate={featuredStatus.endDate}
                 isInvalidDate={featuredStatus.isInvalid}
-                paddingClass="p-2"
+                fit="cover"
+                onImageError={handleImageError}
               />
             </div>
 
-            <div className="md:col-span-7 flex flex-col gap-3">
-              <div className="flex items-center gap-3 flex-wrap">
+            <div className="md:col-span-7 p-5 sm:p-7 flex flex-col justify-center gap-2.5">
+              <div className="flex items-center gap-2.5 flex-wrap">
                 <span className="font-editorial-mono text-[11px] tracking-[0.2em] text-[#B85035] uppercase font-medium">
                   本期編輯焦點
                 </span>
                 {featuredStatus.label && (
-                  <span className="text-xs px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]">
+                  <span
+                    className={
+                      featuredStatus.isWarning
+                        ? 'text-xs px-2 py-0.5 border border-[rgba(30,29,26,0.20)] text-[#6E6A63] rounded-[2px]'
+                        : 'text-xs px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]'
+                    }
+                  >
                     {featuredStatus.label}
                   </span>
                 )}
               </div>
 
-              <h2 className="font-serif font-bold text-2xl sm:text-3xl text-[#1E1D1A] leading-snug">
+              <h2 className="font-serif font-bold text-xl sm:text-2xl md:text-3xl text-[#1E1D1A] leading-snug">
                 {featuredEvent.title}
               </h2>
 
@@ -420,7 +459,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
                 {featuredEvent.description || featuredEvent.long_description || '臺東此時此地的重點藝文展演。'}
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-1 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setSelectedEvent(featuredEvent)}
@@ -429,7 +468,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
                   <span>閱讀詳情</span>
                   <ArrowUpRight size={15} />
                 </button>
-                <div className="min-w-[160px]">
+                <div className="min-w-[150px]">
                   <AddItineraryButton event={featuredEvent} />
                 </div>
               </div>
@@ -438,17 +477,8 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
         </section>
       )}
 
-      {/* ── 三、活動目錄（寬敞主容器：手機單欄、桌機雙欄） ── */}
+      {/* ── 三、當期活動目錄（僅呈現有真實圖片之活動，2欄雜誌圖文卡） ── */}
       <section className="w-full">
-        <div className="mb-6 pb-3 border-b border-[rgba(30,29,26,0.10)] flex items-baseline justify-between">
-          <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#1E1D1A]">
-            {isFiltering ? '停留期間活動目錄' : '當期活動目錄'}
-          </h2>
-          <span className="font-editorial-mono text-xs text-[#6E6A63]">
-            {currentEvents.length} ITEMS
-          </span>
-        </div>
-
         {currentEvents.length === 0 ? (
           <div className="py-16 text-center border border-[rgba(30,29,26,0.10)] bg-[#F2EFE9] rounded-[2px] flex flex-col items-center px-6">
             <CalendarX className="text-[#6E6A63] mb-3" size={32} />
@@ -456,25 +486,163 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
             <p className="text-[15px] text-[#6E6A63]">試著放寬日期區間、地區或活動類型。</p>
           </div>
         ) : (
-          <div id="tour-event-grid" className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0">
-            {currentEvents.map((event) => {
-              const isAdded = plannedEvents.some(p => p.id === event.id);
-              return (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  todayStr={TODAY}
-                  tripStart={startDate}
-                  tripEnd={endDate}
-                  isAdded={isAdded}
-                  onQuickAdd={handleQuickAdd}
-                  onOpenDetail={setSelectedEvent}
-                  onMouseEnter={() => setHoveredEventId(event.id)}
-                  onMouseLeave={() => setHoveredEventId(null)}
-                />
-              );
-            })}
-          </div>
+          <>
+            {photoCatalogEvents.length > 0 && (
+              <div className="mb-12">
+                <div className="mb-5 pb-3 border-b border-[rgba(30,29,26,0.10)] flex items-baseline justify-between">
+                  <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#1E1D1A]">
+                    {isFiltering ? '停留期間活動目錄' : '當期活動目錄'}
+                  </h2>
+                  <span className="font-editorial-mono text-xs text-[#6E6A63]">
+                    {photoCatalogEvents.length} ITEMS
+                  </span>
+                </div>
+
+                <div id="tour-event-grid" className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0">
+                  {photoCatalogEvents.map((event) => {
+                    const isAdded = plannedEvents.some(p => p.id === event.id);
+                    return (
+                      <EventCard
+                        key={event.id}
+                        event={event}
+                        todayStr={TODAY}
+                        tripStart={startDate}
+                        tripEnd={endDate}
+                        isAdded={isAdded}
+                        onQuickAdd={handleQuickAdd}
+                        onOpenDetail={setSelectedEvent}
+                        onImageError={handleImageError}
+                        onMouseEnter={() => setHoveredEventId(event.id)}
+                        onMouseLeave={() => setHoveredEventId(null)}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ── 四、更多藝文檔期（文字索引：無圖／破圖活動採瑞士刊物列表） ── */}
+            {textIndexEvents.length > 0 && (
+              <div className="mb-12">
+                <div className="mb-4 pb-3 border-b border-[rgba(30,29,26,0.10)] flex items-baseline justify-between">
+                  <div>
+                    <p className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase mb-1">
+                      PROGRAM INDEX
+                    </p>
+                    <h2 className="font-serif font-bold text-xl text-[#1E1D1A]">
+                      更多藝文檔期（文字索引）
+                    </h2>
+                  </div>
+                  <span className="font-editorial-mono text-xs text-[#6E6A63]">
+                    {textIndexEvents.length} ENTRIES
+                  </span>
+                </div>
+
+                <ul className="divide-y divide-[rgba(30,29,26,0.10)] border-b border-[rgba(30,29,26,0.10)]">
+                  {textIndexEvents.map((event) => {
+                    const ds = getEventDateStatus(event, TODAY, startDate, endDate);
+                    const dateText = ds.isInvalid
+                      ? '日期待確認'
+                      : ds.endDate && ds.endDate !== ds.startDate
+                        ? `${formatDateMono(ds.startDate)} – ${formatDateMono(ds.endDate)}`
+                        : formatDateMono(ds.startDate);
+                    const isAdded = plannedEvents.some(p => p.id === event.id);
+
+                    return (
+                      <li
+                        key={event.id}
+                        onClick={() => setSelectedEvent(event)}
+                        onMouseEnter={() => setHoveredEventId(event.id)}
+                        onMouseLeave={() => setHoveredEventId(null)}
+                        className="py-4 px-1 hover:bg-[#F2EFE9]/70 transition-colors cursor-pointer"
+                      >
+                        {/* 桌機水平對齊 / 手機精簡兩行 */}
+                        <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
+                          {/* 日期 + 狀態（手機第一行） */}
+                          <div className="flex items-center justify-between md:justify-start gap-3 md:w-52 shrink-0">
+                            <span className="font-editorial-mono text-[13px] text-[#6E6A63]">
+                              {dateText}
+                            </span>
+                            {ds.label && (
+                              <span
+                                className={
+                                  ds.isWarning
+                                    ? 'md:hidden text-[11px] px-2 py-0.5 border border-[rgba(30,29,26,0.18)] text-[#6E6A63] rounded-[2px]'
+                                    : 'md:hidden text-[11px] font-medium px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]'
+                                }
+                              >
+                                {ds.label}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* 標題 */}
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-serif font-bold text-[17px] text-[#1E1D1A] leading-snug line-clamp-2 md:truncate">
+                              {event.title}
+                            </h3>
+                            <p className="md:hidden text-xs text-[#6E6A63] mt-0.5 truncate">
+                              {event.region ? `${event.region} · ` : ''}{event.venue_name}
+                            </p>
+                          </div>
+
+                          {/* 地區與場地（桌機） */}
+                          <div className="hidden md:flex items-center gap-1.5 w-48 shrink-0 text-sm text-[#6E6A63] truncate">
+                            <span className="truncate">
+                              {event.region ? `${event.region}｜` : ''}{event.venue_name}
+                            </span>
+                          </div>
+
+                          {/* 狀態標記（桌機） */}
+                          <div className="hidden md:flex w-36 shrink-0 justify-end">
+                            {ds.label && (
+                              <span
+                                className={
+                                  ds.isWarning
+                                    ? 'text-xs px-2 py-0.5 border border-[rgba(30,29,26,0.18)] text-[#6E6A63] rounded-[2px] truncate'
+                                    : 'text-xs font-medium px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]'
+                                }
+                              >
+                                {ds.label}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* 操作按鈕 */}
+                          <div className="flex items-center justify-end gap-2 shrink-0 pt-1 md:pt-0">
+                            <button
+                              type="button"
+                              onClick={(e) => handleQuickAdd(e, event)}
+                              className={[
+                                'min-h-[44px] px-3 text-xs font-medium rounded-[2px] border transition-colors inline-flex items-center gap-1',
+                                isAdded
+                                  ? 'bg-[#B85035] border-[#B85035] text-[#FAF8F4]'
+                                  : 'bg-[#FAF8F4] border-[rgba(30,29,26,0.20)] text-[#1E1D1A] hover:border-[#B85035] hover:text-[#B85035]',
+                              ].join(' ')}
+                            >
+                              {isAdded ? <Check size={14} /> : <Plus size={14} />}
+                              <span>{isAdded ? '已加入' : '加入路線'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedEvent(event);
+                              }}
+                              className="min-h-[44px] px-2 text-xs font-medium text-[#1E1D1A] hover:text-[#B85035] inline-flex items-center gap-1"
+                            >
+                              <span>詳情</span>
+                              <ArrowUpRight size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </>
         )}
 
         {isFiltering && missedEvents.length > 0 && (
@@ -499,6 +667,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
                     tripStart={startDate}
                     tripEnd={endDate}
                     onOpenDetail={setSelectedEvent}
+                    onImageError={handleImageError}
                     onMouseEnter={() => setHoveredEventId(event.id)}
                     onMouseLeave={() => setHoveredEventId(null)}
                   />
@@ -516,7 +685,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
         )}
       </section>
 
-      {/* ── 四、場域分布（獨立寬版地圖區塊，低彩度暖紙濾鏡） ── */}
+      {/* ── 五、場域分布（獨立寬版地圖區塊，低彩度暖紙濾鏡） ── */}
       <section className="mt-14 pt-8 border-t border-[rgba(30,29,26,0.10)] w-full">
         <div className="mb-4 flex items-baseline justify-between">
           <div>

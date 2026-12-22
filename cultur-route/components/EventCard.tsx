@@ -17,6 +17,7 @@ interface EventProps {
   isAdded?: boolean;
   onQuickAdd?: (e: React.MouseEvent, event: Event) => void;
   onOpenDetail?: (event: Event) => void;
+  onImageError?: (eventId: string) => void;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
 }
@@ -75,19 +76,21 @@ export const TypographicPoster = ({
   );
 };
 
-/** 統一海報元件：任一無圖、無效網址或 onError/naturalWidth=0 立即降級為 TAITUNG ARCHIVE 純文字海報 */
+/** 統一海報元件：滿版貼齊（object-cover object-top）；任一無圖或 onError 立即降級並通知父層 */
 export const EventPoster = ({
   event,
   startDate,
   endDate,
   isInvalidDate,
-  paddingClass = 'p-2',
+  fit = 'cover',
+  onImageError,
 }: {
   event: Event;
   startDate: string;
   endDate: string;
   isInvalidDate: boolean;
-  paddingClass?: string;
+  fit?: 'cover' | 'contain';
+  onImageError?: (eventId: string) => void;
 }) => {
   const rawImageUrl = event.image_captured || event.engagement_metrics?.image_captured;
   const isSafeUrl = isValidPosterUrl(rawImageUrl);
@@ -97,6 +100,11 @@ export const EventPoster = ({
   useEffect(() => {
     setImgError(false);
   }, [imageUrl, event.id]);
+
+  const handleFail = () => {
+    setImgError(true);
+    onImageError?.(event.id);
+  };
 
   if (!imageUrl || imgError) {
     return (
@@ -115,10 +123,10 @@ export const EventPoster = ({
       src={imageUrl}
       alt={event.title}
       loading="lazy"
-      className={`w-full h-full object-contain ${paddingClass}`}
-      onError={() => setImgError(true)}
+      className={fit === 'cover' ? 'w-full h-full object-cover object-top' : 'w-full h-full object-contain'}
+      onError={handleFail}
       onLoad={(e) => {
-        if (e.currentTarget.naturalWidth === 0) setImgError(true);
+        if (e.currentTarget.naturalWidth === 0) handleFail();
       }}
     />
   );
@@ -132,6 +140,7 @@ const EventCard = ({
   isAdded = false,
   onQuickAdd,
   onOpenDetail,
+  onImageError,
   onMouseEnter,
   onMouseLeave,
 }: EventProps) => {
@@ -147,19 +156,20 @@ const EventCard = ({
 
   return (
     <article
-      className="flex flex-col h-full w-full min-w-0 bg-[#FAF8F4] border border-[rgba(30,29,26,0.10)] rounded-[2px] hover:border-[rgba(30,29,26,0.35)] transition-colors cursor-pointer"
+      className="flex flex-col h-full w-full min-w-0 bg-[#FAF8F4] border border-[rgba(30,29,26,0.10)] rounded-[2px] hover:border-[rgba(30,29,26,0.35)] transition-colors cursor-pointer overflow-hidden"
       onClick={() => onOpenDetail?.(event)}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      {/* ── 海報框：尊重原比例不裁切，破圖自動降級 TAITUNG ARCHIVE ── */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2EFE9] border-b border-[rgba(30,29,26,0.10)]">
+      {/* ── 海報框：滿版緊密貼合卡片上緣（aspect-[16/10] object-cover object-top） ── */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F2EFE9] border-b border-[rgba(30,29,26,0.10)]">
         <EventPoster
           event={event}
           startDate={dateStatus.startDate}
           endDate={dateStatus.endDate}
           isInvalidDate={dateStatus.isInvalid}
-          paddingClass="p-2"
+          fit="cover"
+          onImageError={onImageError}
         />
       </div>
 
@@ -171,15 +181,17 @@ const EventCard = ({
             {dateDisplay}
           </span>
           <div className="flex items-center gap-2">
-            {dateStatus.isInvalid ? (
-              <span className="text-xs px-2 py-0.5 border border-[rgba(30,29,26,0.18)] text-[#6E6A63] rounded-[2px]">
-                日期待確認
-              </span>
-            ) : dateStatus.label ? (
-              <span className="text-xs font-medium px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]">
+            {dateStatus.label && (
+              <span
+                className={
+                  dateStatus.isWarning
+                    ? 'text-xs px-2 py-0.5 border border-[rgba(30,29,26,0.18)] text-[#6E6A63] rounded-[2px]'
+                    : 'text-xs font-medium px-2 py-0.5 bg-[#B85035] text-[#FAF8F4] rounded-[2px]'
+                }
+              >
                 {dateStatus.label}
               </span>
-            ) : null}
+            )}
             {event.region && (
               <span className="text-xs text-[#6E6A63]">{event.region}</span>
             )}

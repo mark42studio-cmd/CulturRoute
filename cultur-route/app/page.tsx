@@ -52,23 +52,25 @@ export default async function Home() {
   const upcomingEvents = dedupeEvents(filterUpcoming(events ?? []));
 
   return (
-    <main className="w-full min-h-screen max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-28 md:pb-16 bg-[#FAF8F4] text-[#1E1D1A] overflow-x-hidden">
-      {/* ── 刊頭：左對齊獨立藝文刊物標頭 + 右側我的路線文字連結 ── */}
-      <header id="tour-home-header" className="mb-8 pb-6 border-b border-[rgba(30,29,26,0.10)] flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div>
-          <p className="font-editorial-mono text-[11px] tracking-[0.22em] text-[#6E6A63] uppercase mb-2">
+    <main className="w-full min-h-screen max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-8 pb-24 md:pb-16 bg-[#FAF8F4] text-[#1E1D1A] overflow-x-hidden">
+      {/* ── 刊頭：緊湊左對齊刊頭 + 桌機右側我的路線連結（手機由 BottomNav 提供） ── */}
+      <header id="tour-home-header" className="mb-4 pb-3 border-b border-[rgba(30,29,26,0.10)] flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="font-editorial-mono text-[10px] tracking-[0.22em] text-[#6E6A63] uppercase mb-1">
             CULTUREROUTE.TW · TAITUNG
           </p>
-          <h1 className="font-serif font-bold text-3xl sm:text-4xl text-[#1E1D1A] tracking-wide mb-2 break-words">
-            你若來台東
-          </h1>
-          <p className="text-[15px] text-[#6E6A63] leading-relaxed">
-            探索此時此地的文化路徑
-          </p>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <h1 className="font-serif font-bold text-2xl sm:text-3xl text-[#1E1D1A] tracking-wide break-words">
+              你若來台東
+            </h1>
+            <p className="text-sm text-[#6E6A63]">
+              探索此時此地的文化路徑
+            </p>
+          </div>
         </div>
         <Link
           href="/itinerary"
-          className="min-h-[44px] inline-flex items-center self-start sm:self-end text-sm font-medium text-[#1E1D1A] hover:text-[#B85035] border-b border-[rgba(30,29,26,0.25)] hover:border-[#B85035] pb-1 transition-colors"
+          className="hidden md:inline-flex min-h-[44px] items-center shrink-0 text-sm font-medium text-[#1E1D1A] hover:text-[#B85035] border-b border-[rgba(30,29,26,0.25)] hover:border-[#B85035] pb-1 transition-colors"
         >
           我的路線 →
         </Link>
