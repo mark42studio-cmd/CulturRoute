@@ -1,7 +1,8 @@
-﻿import { createClient } from '@supabase/supabase-js';
+﻿import Link from 'next/link';
+import { createClient } from '@supabase/supabase-js';
 import EventBrowser from '@/components/EventBrowser';
 import ReportIssueModal from '@/components/ReportIssueModal';
-import SubmitEventModal from '@/components/SubmitEventModal';
+// import SubmitEventModal from '@/components/SubmitEventModal';
 import { dateOnlyTaipei, dedupeEvents } from '@/lib/eventUtils';
 import type { Event } from '@/types';
 
@@ -54,26 +55,40 @@ export default async function Home() {
   return (
     <main className="cr-page">
       <div className="cr-container">
-        {/* ── 頂部刊頭導覽列（左 CultureRoute 臺東藝文／右 探索活動 + 免費上架活動） ── */}
+        {/* ── 頂部刊頭導覽列（左 CultureRoute 臺東藝文／右 探索活動 + ＋ 免費投稿活動） ── */}
         <nav className="cr-nav">
           <span style={{ fontWeight: 500, color: '#1E1D1A', letterSpacing: '0.06em' }}>
             CultureRoute 臺東藝文
           </span>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 18, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <a
               href="#tour-event-grid"
+              className="hidden sm:inline-flex"
               style={{
                 color: '#1E1D1A',
                 borderBottom: '1px solid rgba(0, 0, 0, 0.25)',
                 paddingBottom: 2,
                 minHeight: 44,
-                display: 'inline-flex',
                 alignItems: 'center',
               }}
             >
               探索活動
             </a>
-            <SubmitEventModal triggerLabel="免費上架活動" accentTrigger />
+            <Link
+              href="/submit-event"
+              style={{
+                color: '#B85035',
+                borderBottom: '1px solid #B85035',
+                paddingBottom: 2,
+                minHeight: 44,
+                display: 'inline-flex',
+                alignItems: 'center',
+                fontWeight: 500,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              ＋ 免費投稿活動
+            </Link>
           </div>
         </nav>
 
@@ -88,6 +103,21 @@ export default async function Home() {
           <h1 className="cr-hero-title">你若來台東</h1>
           <p style={{ fontSize: 15, color: '#6E6A63', marginTop: 14, lineHeight: 1.8 }}>
             探索此時此地的文化路徑
+          </p>
+          <p style={{ fontSize: 14, color: '#6E6A63', marginTop: 10, lineHeight: 1.8 }}>
+            在臺東辦演出、展覽、講座或工作坊？{' '}
+            <Link
+              href="/submit-event"
+              style={{
+                color: '#B85035',
+                borderBottom: '1px solid #B85035',
+                paddingBottom: 2,
+                fontWeight: 500,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              免費投稿你的活動 →
+            </Link>
           </p>
         </header>
 
@@ -107,10 +137,20 @@ export default async function Home() {
           }}
         >
           <div id="tour-action-buttons" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 20px' }}>
-            <span style={{ fontSize: 13, color: '#6E6A63' }}>
-              歡迎臺東藝文空間、獨立策展人與主辦方免費登錄活動：
-            </span>
-            <SubmitEventModal triggerLabel="免費上架活動 →" accentTrigger />
+            <Link
+              href="/submit-event"
+              style={{
+                color: '#B85035',
+                borderBottom: '1px solid #B85035',
+                paddingBottom: 2,
+                fontSize: 13,
+                minHeight: 44,
+                display: 'inline-flex',
+                alignItems: 'center',
+              }}
+            >
+              沒看到你的活動？不限官方主辦，2 分鐘免費上架 →
+            </Link>
             <ReportIssueModal />
           </div>
           <span

@@ -645,8 +645,8 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
         )}
       </section>
 
-      {/* ── 四、場域分布地圖 ── */}
-      <section style={{ marginTop: 56, paddingTop: 32, borderTop: `1px solid ${EDITORIAL_TOKENS.hair}` }}>
+      {/* ── 四、場域分布地圖（暫時隱藏不顯示，保留元件與座標邏輯） ── */}
+      {/* <section style={{ marginTop: 56, paddingTop: 32, borderTop: `1px solid ${EDITORIAL_TOKENS.hair}` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 16 }}>
           <span style={{ fontSize: 12, letterSpacing: '0.18em', color: EDITORIAL_TOKENS.sub }}>
             FIELD MAP
@@ -667,7 +667,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
         >
           <EventsMapDynamic events={currentEvents} />
         </div>
-      </section>
+      </section> */}
     </>
   );
 }

@@ -1,10 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { X } from 'lucide-react';
+import Link from 'next/link';
 import { EDITORIAL_TOKENS, EventPoster } from '@/components/EventCard';
-import SubmitEventFormContent from '@/components/SubmitEventFormContent';
 
 export function EditorialEventDetail({
   event,
@@ -26,13 +23,10 @@ export function EditorialEventDetail({
     imageUrl?: string | null;
   };
 }) {
-  const router = useRouter();
-  const [showSubmit, setShowSubmit] = useState(false);
-
   return (
     <div className="cr-detail-page">
       <div className="cr-detail-wrap">
-        {/* 頂部精簡導覽（不顯示我的路線） */}
+        {/* 頂部精簡導覽（不顯示我的路線，固定顯示 ＋ 免費投稿活動） */}
         <header
           style={{
             display: 'flex',
@@ -44,41 +38,32 @@ export function EditorialEventDetail({
             color: EDITORIAL_TOKENS.sub,
           }}
         >
-          <button
-            type="button"
-            onClick={() => router.push('/')}
+          <Link
+            href="/"
             style={{
-              cursor: 'pointer',
-              border: 'none',
-              background: 'transparent',
-              padding: 0,
               color: EDITORIAL_TOKENS.ink,
-              font: 'inherit',
               minHeight: 44,
               display: 'inline-flex',
               alignItems: 'center',
             }}
           >
             ← 返回活動列表
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowSubmit(true)}
+          </Link>
+          <Link
+            href="/submit-event"
             style={{
-              cursor: 'pointer',
-              border: 'none',
-              background: 'transparent',
-              padding: '0 0 2px',
               color: EDITORIAL_TOKENS.accent,
               borderBottom: `1px solid ${EDITORIAL_TOKENS.accent}`,
-              font: 'inherit',
+              paddingBottom: 2,
+              fontWeight: 500,
               minHeight: 44,
               display: 'inline-flex',
               alignItems: 'center',
+              whiteSpace: 'nowrap',
             }}
           >
-            免費上架活動
-          </button>
+            ＋ 免費投稿活動
+          </Link>
         </header>
 
         {/* 上半部：左 3:4 海報 ＋ 右側刊物標題區（無灰黑漸層橫幅） */}
@@ -147,24 +132,18 @@ export function EditorialEventDetail({
                   前往官方資訊 →
                 </a>
               )}
+              {/* 暫時隱藏「在 Google 地圖查看 →」（保留 mapUrl 欄位）
               {event.mapUrl && (
                 <a
                   href={event.mapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{
-                    color: EDITORIAL_TOKENS.ink,
-                    textDecoration: 'none',
-                    borderBottom: `1px solid ${EDITORIAL_TOKENS.hair}`,
-                    paddingBottom: 3,
-                    minHeight: 44,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                  }}
+                  style={{ ... }}
                 >
                   在 Google 地圖查看 →
                 </a>
               )}
+              */}
             </div>
           </div>
         </section>
@@ -248,59 +227,23 @@ export function EditorialEventDetail({
             color: EDITORIAL_TOKENS.sub,
           }}
         >
-          <span>你是臺東藝文空間、獨立策展人或活動主辦方嗎？歡迎免費登錄你的活動。</span>
-          <button
-            type="button"
-            onClick={() => setShowSubmit(true)}
+          <span>沒看到你的活動？不限官方主辦，歡迎臺東藝文空間與獨立創作者登錄。</span>
+          <Link
+            href="/submit-event"
             style={{
-              cursor: 'pointer',
-              border: 'none',
-              background: 'transparent',
-              padding: '0 0 2px',
               color: EDITORIAL_TOKENS.accent,
               borderBottom: `1px solid ${EDITORIAL_TOKENS.accent}`,
-              font: 'inherit',
+              paddingBottom: 2,
+              fontWeight: 500,
               minHeight: 44,
               display: 'inline-flex',
               alignItems: 'center',
             }}
           >
-            免費上架活動／回報資訊更新 →
-          </button>
+            2 分鐘免費上架 →
+          </Link>
         </footer>
       </div>
-
-      {/* 免費上架活動彈窗 */}
-      {showSubmit && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1D1A]/50 p-2 sm:p-8"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowSubmit(false); }}
-        >
-          <div className="bg-[#FAF8F4] border border-[rgba(0,0,0,0.12)] w-full sm:max-w-2xl flex flex-col max-h-[calc(100svh-1rem)] sm:max-h-[calc(100svh-4rem)]">
-            <div className="flex items-center justify-between px-6 py-5 border-b border-[rgba(0,0,0,0.08)] shrink-0">
-              <div>
-                <h2 className="font-serif font-bold text-[#1E1D1A] text-xl">免費上架活動／更新資訊</h2>
-                <p className="text-xs text-[#6E6A63] mt-0.5">歡迎臺東藝文空間、獨立策展人與主辦方主動登錄</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowSubmit(false)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#6E6A63] hover:text-[#1E1D1A]"
-                aria-label="關閉"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="overflow-y-auto flex-1 px-6 py-6">
-              <SubmitEventFormContent
-                onSuccess={() => setShowSubmit(false)}
-                onCancel={() => setShowSubmit(false)}
-                successButtonLabel="關閉"
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -143,20 +143,23 @@ export default function EventDetailModal({ event, onClose }: Props) {
           )}
         </div>
 
-        {/* 地點與地圖 */}
+        {/* 地點（暫時隱藏內嵌地圖，保留元件） */}
         <div className="pt-2 border-t border-[rgba(30,29,26,0.10)]">
           <h3 className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase mb-2">
             活動場地
           </h3>
-          <div className="flex items-center gap-2 mb-3 text-[15px] text-[#1E1D1A]">
+          <div className="flex items-center gap-2 mb-1 text-[15px] text-[#1E1D1A]">
             <MapPin size={15} className="text-[#B85035] shrink-0" />
             <span className="font-medium">{event.venue_name}</span>
           </div>
-          {hasMap && (
+          {event.address && (
+            <p className="text-sm text-[#6E6A63] pl-6">{event.address}</p>
+          )}
+          {/* {hasMap && (
             <div className="w-full h-48 rounded-[2px] overflow-hidden border border-[rgba(30,29,26,0.10)]">
               <EventMapWrapper event={event} />
             </div>
-          )}
+          )} */}
         </div>
       </div>
     </div>
