@@ -17,6 +17,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
   - `backend/taitung_tourism_scraper.py` 改為先比對 Supabase 既有的 `source_url` 直接跳過，並依活動編號由新到舊排序（單次上限 25 筆），徹底解決 900 秒逾時問題。
   - `backend/scraper.py` 將臺東縣立圖書館網址從失效的 `library.taitung.gov.tw` 更新為 `https://libwww.ccl.ttct.edu.tw/mp.asp?mp=10`。
 
+- **排程頻率調整**：依需求將 `.github/workflows/daily-scraper.yml` 調整為每 3 天台灣時間 02:00 執行一次（`cron: "0 18 */3 * *"`）。
+
 ### 2026-12-21（Antigravity）
 **爬蟲 Gemini API 錯誤處理、跨年修正與三層去重強化**
 - **排查 0 筆入庫與 900s 逾時根因**：實測確認原 `GEMINI_API_KEY` 回傳 `402 RESOURCE_EXHAUSTED`（AI Studio prepay credits depleted），且因舊程式將所有 `RESOURCE_EXHAUSTED` 視為 rate limit 等待 60s × 3 次，導致卡滿 15 分鐘逾時。

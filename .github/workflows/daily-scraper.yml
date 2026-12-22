@@ -2,8 +2,8 @@ name: CulturRoute Daily Scraper
 
 on:
   schedule:
-    # 執行時間：台灣時間每天 02:00 (對應 UTC 時間每天 18:00)
-    - cron: "0 18 * * *"
+    # 執行時間：台灣時間每 3 天 02:00 (對應 UTC 時間每 3 天 18:00)
+    - cron: "0 18 */3 * *"
   workflow_dispatch:
 
 jobs:
