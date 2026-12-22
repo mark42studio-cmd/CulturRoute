@@ -551,19 +551,7 @@ export default function EventBrowser({ initialEvents }: { initialEvents: Event[]
                 >
                   {isOpen ? '收合' : '閱讀詳情'}
                 </button>
-                <button
-                  type="button"
-                  className="cr-btn"
-                  onClick={() => handleToggleSave(featuredEvent)}
-                  style={{
-                    color: isSaved ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.sub,
-                    minHeight: 44,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                  }}
-                >
-                  {isSaved ? '✓ 已收藏' : '＋ 收藏'}
-                </button>
+                {/* 暫時隱藏焦點收藏按鈕（保留邏輯） */}
               </div>
 
               {isOpen && <div className="cr-detail-grid">{renderDetailNode(featuredEvent)}</div>}

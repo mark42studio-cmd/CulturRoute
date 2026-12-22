@@ -274,6 +274,7 @@ export function EditorialEventItem({
             >
               {isOpen ? '收合' : '閱讀詳情'}
             </button>
+            {/* 暫時隱藏收藏按鈕（保留邏輯）
             <button
               type="button"
               className="cr-btn"
@@ -287,6 +288,7 @@ export function EditorialEventItem({
             >
               {isSaved ? '✓ 已收藏' : '＋ 收藏'}
             </button>
+            */}
           </div>
         </div>
       </div>

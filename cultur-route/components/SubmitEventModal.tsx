@@ -4,7 +4,13 @@ import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import SubmitEventFormContent from './SubmitEventFormContent';
 
-export default function SubmitEventModal() {
+export default function SubmitEventModal({
+  triggerLabel = '免費上架活動',
+  accentTrigger = false,
+}: {
+  triggerLabel?: string;
+  accentTrigger?: boolean;
+}) {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
@@ -25,9 +31,13 @@ export default function SubmitEventModal() {
       <button
         id="tour-submit-event-btn"
         onClick={() => setIsOpen(true)}
-        className="cr-btn min-h-[44px] text-sm text-[#1E1D1A] hover:text-[#B85035] border-b border-[rgba(0,0,0,0.18)] pb-0.5 transition-colors"
+        className={
+          accentTrigger
+            ? 'cr-btn min-h-[44px] inline-flex items-center text-[13px] text-[#B85035] border-b border-[#B85035] pb-0.5 transition-colors'
+            : 'cr-btn min-h-[44px] inline-flex items-center text-sm text-[#1E1D1A] hover:text-[#B85035] border-b border-[rgba(0,0,0,0.18)] pb-0.5 transition-colors'
+        }
       >
-        活動投稿上架
+        {triggerLabel}
       </button>
 
       {isOpen && (

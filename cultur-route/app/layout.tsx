@@ -4,7 +4,7 @@ import Image from "next/image";
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { Toaster } from 'sonner';
 import "./globals.css";
-import BottomNav from '@/components/BottomNav';
+// import BottomNav from '@/components/BottomNav'; // 暫時隱藏我的路線底部導覽列
 
 const notoSansTC = Noto_Sans_TC({
   variable: "--font-noto-sans-tc",
@@ -118,7 +118,7 @@ export default function RootLayout({
 
         {children}
 
-        <BottomNav />
+        {/* <BottomNav /> */}
         <Toaster
           position="top-center"
           toastOptions={{

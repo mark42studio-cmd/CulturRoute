@@ -102,6 +102,61 @@
   }
 }
 
+/* ── 單獨活動詳情頁（版本 1｜獨立藝文刊物風）── */
+.cr-detail-page {
+  background: #FAF8F4;
+  color: #1E1D1A;
+  font-family: var(--font-noto-sans-tc), "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  min-height: 100vh;
+  padding-bottom: 72px;
+}
+.cr-detail-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+.cr-detail-hero {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 52px;
+  padding: 48px 0 44px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  align-items: start;
+}
+.cr-detail-body {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  gap: 56px;
+  padding: 44px 0;
+  align-items: start;
+}
+.cr-detail-sidebar {
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
+  padding-left: 28px;
+}
+@media (max-width: 768px) {
+  .cr-detail-wrap { padding: 0 20px; }
+  .cr-detail-hero {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 28px 0 32px;
+  }
+  .cr-detail-poster-box {
+    max-width: 220px;
+  }
+  .cr-detail-body {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding: 32px 0;
+  }
+  .cr-detail-sidebar {
+    border-left: none;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    padding-left: 0;
+    padding-top: 24px;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

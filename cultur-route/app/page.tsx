@@ -1,5 +1,4 @@
-﻿import Link from 'next/link';
-import { createClient } from '@supabase/supabase-js';
+﻿import { createClient } from '@supabase/supabase-js';
 import EventBrowser from '@/components/EventBrowser';
 import ReportIssueModal from '@/components/ReportIssueModal';
 import SubmitEventModal from '@/components/SubmitEventModal';
@@ -55,23 +54,27 @@ export default async function Home() {
   return (
     <main className="cr-page">
       <div className="cr-container">
-        {/* ── 頂部刊頭導覽列 ── */}
+        {/* ── 頂部刊頭導覽列（左 CultureRoute 臺東藝文／右 探索活動 + 免費上架活動） ── */}
         <nav className="cr-nav">
-          <span className="font-editorial-mono" style={{ letterSpacing: '0.16em' }}>
-            CULTUREROUTE.TW · TAITUNG
+          <span style={{ fontWeight: 500, color: '#1E1D1A', letterSpacing: '0.06em' }}>
+            CultureRoute 臺東藝文
           </span>
-          <Link
-            href="/itinerary"
-            className="hidden md:inline-flex items-center"
-            style={{
-              color: '#1E1D1A',
-              borderBottom: '1px solid rgba(0, 0, 0, 0.25)',
-              paddingBottom: 2,
-              minHeight: 44,
-            }}
-          >
-            我的路線 →
-          </Link>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 20 }}>
+            <a
+              href="#tour-event-grid"
+              style={{
+                color: '#1E1D1A',
+                borderBottom: '1px solid rgba(0, 0, 0, 0.25)',
+                paddingBottom: 2,
+                minHeight: 44,
+                display: 'inline-flex',
+                alignItems: 'center',
+              }}
+            >
+              探索活動
+            </a>
+            <SubmitEventModal triggerLabel="免費上架活動" accentTrigger />
+          </div>
         </nav>
 
         {/* ── Hero 刊頭 ── */}
@@ -103,8 +106,11 @@ export default async function Home() {
             gap: 16,
           }}
         >
-          <div id="tour-action-buttons" style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
-            <SubmitEventModal />
+          <div id="tour-action-buttons" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 20px' }}>
+            <span style={{ fontSize: 13, color: '#6E6A63' }}>
+              歡迎臺東藝文空間、獨立策展人與主辦方免費登錄活動：
+            </span>
+            <SubmitEventModal triggerLabel="免費上架活動 →" accentTrigger />
             <ReportIssueModal />
           </div>
           <span

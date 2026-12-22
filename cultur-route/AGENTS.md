@@ -26,6 +26,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
   - 第二輪精修：移除 `layout.tsx` 內的 `ItinerarySidebar`（藍色 FAB 與舊版側邊抽屜）並於頁首加入「我的路線 →」；抽離統一 `EventPoster` 元件確保任何破圖立即降級為 `TAITUNG ARCHIVE` 純文字海報；將「場域分布」地圖移至活動目錄下方並套用 `saturate(0.65) sepia(0.12)`；加強 `dedupeEvents()` 長標題子字串去重（合併花東鐵路百年特展重複筆）。
   - 第三輪分區與首屏精修：實作「有圖活動（滿版 `aspect-[16/10] object-cover object-top` 雙欄圖文卡）」與「無圖／破圖活動（`更多藝文檔期（文字索引）` 瑞士列表）」分區呈現；從「當期活動目錄」排除「本期編輯焦點」避免重複；壓縮刊頭與篩選區高度（手機隱藏頂部重複「我的路線 →」），實測 `390×844` 首屏完整呈現焦點海報與標題；`eventUtils.ts` 新增 `> 180` 天長展期防呆標記「展期較長，請以官網為準」。
   - 第四輪（版本 1｜獨立藝文刊物風完整對齊）：依設計規範導入 `.cr-page` / `.cr-container` / `.cr-nav` / `.cr-hero` / `.cr-feature` / `.cr-catalog` / `.cr-card-row` / `.cr-detail-grid` 無框書頁式結構（`rgba(0,0,0,0.08)` 1px 細線、`#FAF8F4` / `#EFEAE1` / `#1E1D1A` / `#6E6A63` / `#B85035`）、左 `112px`/`88px` 3:4 縮圖＋右文字、純文字底線篩選、`StatusDot`、原位展開詳情與「閱讀詳情／收合」＋「＋ 收藏／✓ 已收藏」，並通過 `next build` 與 `1440×900`／`390×844` 實測。
+  - 第五輪（隱藏路線收藏介面＋詳情頁刊物化）：隱藏全站「我的路線／收藏」與 `BottomNav`（邏輯保留註解），頂部導覽更新為「CultureRoute 臺東藝文｜探索活動｜免費上架活動」；新增 `components/EditorialEventDetail.tsx` 重構 `/event/[id]`（並新增 `/events/[id]` 導向），徹底移除灰黑漸層橫幅與白底圓角框，改為左 3:4 海報＋右標題與刊物資訊欄＋免費上架頁尾入口，通過 `next build` 與 `1440×900`／`390×844` 實測。
 
 ### 2026-12-21（Antigravity）
 **爬蟲 Gemini API 錯誤處理、跨年修正與三層去重強化**
