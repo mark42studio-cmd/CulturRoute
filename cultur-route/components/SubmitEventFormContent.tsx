@@ -41,6 +41,7 @@ export default function SubmitEventFormContent({
     community_note: '',
     image_url: '',
     ticket_url: '',
+    contact_email: '',
     comments: '',
     category: '',
     time_type: '',
@@ -63,6 +64,8 @@ export default function SubmitEventFormContent({
       e.image_url = '圖片連結必須以 https:// 開頭';
     if (form.ticket_url.trim() && !isValidHttpsUrl(form.ticket_url.trim()))
       e.ticket_url = '購票連結必須以 https:// 開頭';
+    if (form.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim()))
+      e.contact_email = '請輸入正確的 Email 格式';
     return e;
   };
 
@@ -96,6 +99,7 @@ export default function SubmitEventFormContent({
     const packedComments = formatSubmissionComments({
       creatorStory: form.creator_story,
       communityNote: form.community_note,
+      contactEmail: form.contact_email,
       comments: form.comments,
     });
 
@@ -299,6 +303,21 @@ export default function SubmitEventFormContent({
           onChange={handleChange}
           placeholder="https://kktix.com/events/..."
           className={inputClass(errors.ticket_url)}
+        />
+      </Field>
+
+      <Field
+        label="聯絡信箱（Email）"
+        error={errors.contact_email}
+        hint="僅供審核上架通知使用，不會公開顯示"
+      >
+        <input
+          type="email"
+          name="contact_email"
+          value={form.contact_email}
+          onChange={handleChange}
+          placeholder="you@example.com"
+          className={inputClass(errors.contact_email)}
         />
       </Field>
 

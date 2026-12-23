@@ -87,32 +87,36 @@ export async function POST(req: NextRequest) {
   const parsedNotes = parseSubmissionComments(row.comments)
 
   // 寫入 events
-  const { error: insertErr } = await supabase.from('events').insert([{
-    title:            row.title,
-    start_time:       startTime,
-    start_date:       startDateStr,
-    end_date:         endDateStr,
-    venue_name:       row.location,
-    address:          row.location,
-    description:      cleanedDescription,
-    long_description: cleanedDescription,
-    image_url:        row.image_url ?? null,
-    ticket_url:       row.ticket_url ?? null,
-    latitude,
-    longitude,
-    region,
-    is_published:     true,
-    engagement_metrics: {
-      score: 0,
-      ...(parsedNotes.creatorStory ? { creator_story: parsedNotes.creatorStory } : {}),
-      ...(parsedNotes.communityNote ? { community_note: parsedNotes.communityNote } : {}),
-    },
-    affiliate_links: {
-      rental:        { label: '租車/租機車', url: null },
-      ticket:        { label: '售票連結',   url: null },
-      accommodation: { label: '周邊住宿',   url: null },
-    },
-  }])
+  const { data: inserted, error: insertErr } = await supabase
+    .from('events')
+    .insert([{
+      title:            row.title,
+      start_time:       startTime,
+      start_date:       startDateStr,
+      end_date:         endDateStr,
+      venue_name:       row.location,
+      address:          row.location,
+      description:      cleanedDescription,
+      long_description: cleanedDescription,
+      image_url:        row.image_url ?? null,
+      ticket_url:       row.ticket_url ?? null,
+      latitude,
+      longitude,
+      region,
+      is_published:     true,
+      engagement_metrics: {
+        score: 0,
+        ...(parsedNotes.creatorStory ? { creator_story: parsedNotes.creatorStory } : {}),
+        ...(parsedNotes.communityNote ? { community_note: parsedNotes.communityNote } : {}),
+      },
+      affiliate_links: {
+        rental:        { label: '租車/租機車', url: null },
+        ticket:        { label: '售票連結',   url: null },
+        accommodation: { label: '周邊住宿',   url: null },
+      },
+    }])
+    .select('id')
+    .single()
 
   if (insertErr) {
     return NextResponse.json({ error: insertErr.message }, { status: 500 })
@@ -120,5 +124,5 @@ export async function POST(req: NextRequest) {
 
   await supabase.from('submissions').update({ status: 'approved' }).eq('id', submission_id)
 
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, event_id: inserted?.id ?? null })
 }
