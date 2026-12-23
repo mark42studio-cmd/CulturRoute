@@ -1,15 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { EDITORIAL_TOKENS, EventPoster } from '@/components/EventCard';
+import { EDITORIAL_TOKENS, EventImage, useUsableImage } from '@/components/EventCard';
+import { SiteMasthead, SubmitInvite } from '@/components/SiteMasthead';
 
 export function EditorialEventDetail({
   event,
 }: {
   event: {
-    no: string;
     title: string;
-    shortTitle: string;
     region: string;
     kind: string;
     feeLabel?: string;
@@ -26,66 +25,34 @@ export function EditorialEventDetail({
     isArchived?: boolean;
   };
 }) {
+  const image = useUsableImage(event.imageUrl);
+  const meta = [
+    [event.region, event.kind].filter(Boolean).join('　／　'),
+    event.feeLabel,
+    event.isArchived ? '已結束 · 活動存檔' : '',
+  ].filter(Boolean).join('　·　');
+
   return (
     <div className="cr-detail-page">
       <div className="cr-detail-wrap">
-        {/* 頂部精簡導覽（不顯示我的路線，固定顯示 ＋ 免費投稿活動） */}
-        <header
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'baseline',
-            padding: '24px 0 18px',
-            borderBottom: `1px solid ${EDITORIAL_TOKENS.hair}`,
-            fontSize: 13,
-            color: EDITORIAL_TOKENS.sub,
-          }}
-        >
-          <Link
-            href="/"
-            style={{
-              color: EDITORIAL_TOKENS.ink,
-              minHeight: 44,
-              display: 'inline-flex',
-              alignItems: 'center',
-            }}
-          >
+        <SiteMasthead />
+        <div style={{ paddingTop: 12 }}>
+          <Link href="/" className="cr-nav-link" style={{ fontSize: 13, color: EDITORIAL_TOKENS.sub }}>
             ← 返回活動列表
           </Link>
-          <Link
-            href="/submit-event"
-            style={{
-              color: EDITORIAL_TOKENS.accent,
-              borderBottom: `1px solid ${EDITORIAL_TOKENS.accent}`,
-              paddingBottom: 2,
-              fontWeight: 500,
-              minHeight: 44,
-              display: 'inline-flex',
-              alignItems: 'center',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            ＋ 免費投稿活動
-          </Link>
-        </header>
+        </div>
 
-        {/* 上半部：左 3:4 海報 ＋ 右側刊物標題區（無灰黑漸層橫幅） */}
-        <section className="cr-detail-hero">
-          <div className="cr-detail-poster-box">
-            <EventPoster
-              no={event.no}
-              shortTitle={event.shortTitle}
-              dates={event.dateRange}
-              imageUrl={event.imageUrl}
-              size="hero"
-            />
-          </div>
+        {/* 有圖：左圖右標題；無圖：純文字刊頭，不放佔位圖 */}
+        <section className={image.src ? 'cr-detail-hero has-image' : 'cr-detail-hero'} style={{ paddingTop: 20 }}>
+          {image.src && (
+            <div style={{ minWidth: 0 }}>
+              <EventImage src={image.src} alt={event.title} maxHeight={560} onError={image.onError} />
+            </div>
+          )}
 
           <div>
             <div style={{ fontSize: 13, color: EDITORIAL_TOKENS.sub, letterSpacing: 1 }}>
-              {event.region}　／　{event.kind}
-              {event.feeLabel ? `　·　${event.feeLabel}` : ''}
-              {event.isArchived ? '　·　已結束 · 活動存檔' : ''}
+              {meta}
             </div>
 
             <h1
@@ -170,7 +137,7 @@ export function EditorialEventDetail({
             <p
               style={{
                 fontSize: 16,
-                lineHeight: 2,
+                lineHeight: 1.9,
                 color: EDITORIAL_TOKENS.ink,
                 margin: 0,
                 whiteSpace: 'pre-line',
@@ -248,14 +215,14 @@ export function EditorialEventDetail({
 
           <aside className="cr-detail-sidebar" style={{ fontSize: 14, lineHeight: 1.8 }}>
             <div style={{ marginBottom: 20 }}>
-              <div style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: 11, letterSpacing: 1.5, color: EDITORIAL_TOKENS.sub }}>
+              <div style={{ fontSize: 12, letterSpacing: 1.5, color: EDITORIAL_TOKENS.sub }}>
                 時間
               </div>
               <div style={{ marginTop: 4 }}>{event.dateRange}</div>
             </div>
 
             <div style={{ marginBottom: 20 }}>
-              <div style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: 11, letterSpacing: 1.5, color: EDITORIAL_TOKENS.sub }}>
+              <div style={{ fontSize: 12, letterSpacing: 1.5, color: EDITORIAL_TOKENS.sub }}>
                 地點
               </div>
               <div style={{ marginTop: 4 }}>{event.venue}</div>
@@ -264,7 +231,7 @@ export function EditorialEventDetail({
 
             {event.feeLabel && (
               <div style={{ marginBottom: 20 }}>
-                <div style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: 11, letterSpacing: 1.5, color: EDITORIAL_TOKENS.sub }}>
+                <div style={{ fontSize: 12, letterSpacing: 1.5, color: EDITORIAL_TOKENS.sub }}>
                   入場方式
                 </div>
                 <div style={{ marginTop: 4 }}>{event.feeLabel}</div>
@@ -273,7 +240,7 @@ export function EditorialEventDetail({
 
             {event.organizer && (
               <div>
-                <div style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: 11, letterSpacing: 1.5, color: EDITORIAL_TOKENS.sub }}>
+                <div style={{ fontSize: 12, letterSpacing: 1.5, color: EDITORIAL_TOKENS.sub }}>
                   主辦單位
                 </div>
                 <div style={{ marginTop: 4 }}>{event.organizer}</div>
@@ -282,36 +249,9 @@ export function EditorialEventDetail({
           </aside>
         </section>
 
-        {/* 頁尾：邀請獨立主辦／小空間主動上架 */}
-        <footer
-          style={{
-            marginTop: 16,
-            paddingTop: 24,
-            borderTop: `1px solid ${EDITORIAL_TOKENS.hair}`,
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 12,
-            fontSize: 13,
-            color: EDITORIAL_TOKENS.sub,
-          }}
-        >
-          <span>沒看到你的活動？不限官方主辦，歡迎臺東藝文空間與獨立創作者登錄。</span>
-          <Link
-            href="/submit-event"
-            style={{
-              color: EDITORIAL_TOKENS.accent,
-              borderBottom: `1px solid ${EDITORIAL_TOKENS.accent}`,
-              paddingBottom: 2,
-              fontWeight: 500,
-              minHeight: 44,
-              display: 'inline-flex',
-              alignItems: 'center',
-            }}
-          >
-            2 分鐘免費上架 →
-          </Link>
+        {/* 頁尾：投稿入口（與首頁同一套） */}
+        <footer style={{ marginTop: 16, paddingTop: 28, borderTop: `1px solid ${EDITORIAL_TOKENS.hair}` }}>
+          <SubmitInvite lead="沒看到你的活動？在臺東辦展覽、演出、講座或工作坊，不限官方或民間主辦，都可以免費刊登。" />
         </footer>
       </div>
     </div>

@@ -1,21 +1,19 @@
-import Link from 'next/link';
+import { SiteMasthead, SubmitInvite } from '@/components/SiteMasthead';
 
 export default function EventNotFound() {
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
-      <div className="bg-white p-8 rounded-2xl shadow-lg max-w-lg w-full border border-gray-100 text-center">
-        <p className="text-5xl mb-4">🗺️</p>
-        <h1 className="text-2xl font-bold text-gray-800 mb-2">找不到這個活動</h1>
-        <p className="text-gray-500 text-sm mb-8 leading-relaxed">
-          這個活動可能已下架、或連結已失效。<br />
-          回首頁探索其他台東藝文活動吧！
-        </p>
-        <Link
-          href="/"
-          className="inline-block px-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors"
-        >
-          回首頁
-        </Link>
+    <div className="cr-detail-page">
+      <div className="cr-detail-wrap">
+        <SiteMasthead />
+        <div style={{ padding: '56px 0', borderBottom: '1px solid rgba(0, 0, 0, 0.08)' }}>
+          <h1 style={{ fontSize: 28, fontWeight: 600, margin: 0 }}>找不到這個活動</h1>
+          <p style={{ fontSize: 15, lineHeight: 1.9, color: '#6E6A63', margin: '12px 0 0' }}>
+            這個活動可能已下架，或連結已失效。
+          </p>
+        </div>
+        <div style={{ paddingTop: 28 }}>
+          <SubmitInvite lead="在臺東辦展覽、演出、講座或工作坊？不限官方或民間主辦，都可以免費刊登。" />
+        </div>
       </div>
     </div>
   );

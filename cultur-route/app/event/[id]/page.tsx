@@ -5,6 +5,8 @@ import {
   formatDateMono,
   getEventDateStatus,
   isValidPosterUrl,
+  displayRegion,
+  displayKind,
 } from '@/lib/eventUtils';
 
 export const dynamic = 'force-dynamic';
@@ -42,7 +44,6 @@ export default async function EventDetailPage({ params }: EventPageProps) {
 
   const rawImg = event.image_captured || event.engagement_metrics?.image_captured;
   const imageUrl = isValidPosterUrl(rawImg) && rawImg ? encodeURI(rawImg) : null;
-  const shortTitle = (event.title.replace(/【[^】]*】/g, '').trim() || event.title).slice(0, 14);
   const mapUrl =
     typeof event.latitude === 'number' && typeof event.longitude === 'number'
       ? `https://www.google.com/maps/search/?api=1&query=${event.latitude},${event.longitude}`
@@ -55,11 +56,9 @@ export default async function EventDetailPage({ params }: EventPageProps) {
   return (
     <EditorialEventDetail
       event={{
-        no: '01',
         title: event.title,
-        shortTitle,
-        region: event.region || '臺東',
-        kind: event.category || '藝文活動',
+        region: displayRegion(event.region),
+        kind: displayKind(event),
         feeLabel: event.is_free === true ? '免費參加' : event.is_free === false ? '售票／付費' : undefined,
         dateRange,
         venue: event.venue_name || '臺東',

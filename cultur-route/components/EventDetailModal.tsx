@@ -4,9 +4,9 @@ import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { X, MapPin, ExternalLink } from 'lucide-react';
 import AddItineraryButton from '@/components/AddItineraryButton';
-import { EventPoster } from '@/components/EventCard';
+import { EventImage, useUsableImage } from '@/components/EventCard';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { getEventDateStatus, formatDateMono } from '@/lib/eventUtils';
+import { getEventDateStatus, formatDateMono, displayRegion } from '@/lib/eventUtils';
 import type { Event } from '@/types';
 
 const EventMapWrapper = dynamic(
@@ -29,6 +29,7 @@ interface Props {
 export default function EventDetailModal({ event, onClose }: Props) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const isMobile = useMediaQuery('(max-width: 767px)');
+  const image = useUsableImage(event?.image_captured || event?.engagement_metrics?.image_captured);
 
   useEffect(() => {
     if (event && isMobile) {
@@ -71,18 +72,12 @@ export default function EventDetailModal({ event, onClose }: Props) {
 
   const innerContent = (
     <div className="bg-[#FAF8F4] text-[#1E1D1A]">
-      {/* 海報區 */}
-      <div className="relative aspect-[3/4] max-h-80 w-full mx-auto bg-[#EFEAE1] border-b border-[rgba(0,0,0,0.08)] overflow-hidden">
-        <EventPoster
-          no="01"
-          shortTitle={event.title.slice(0, 14)}
-          dates={dateLine}
-          imageUrl={
-            (event.image_captured || event.engagement_metrics?.image_captured) ?? null
-          }
-          size="hero"
-        />
-      </div>
+      {/* 海報區（沒有圖就不放圖框） */}
+      {image.src && (
+        <div className="flex justify-center bg-[#EFEAE1] border-b border-[rgba(0,0,0,0.08)]">
+          <EventImage src={image.src} alt={event.title} maxHeight={320} onError={image.onError} />
+        </div>
+      )}
 
       {/* 內容區 */}
       <div className="p-6 space-y-6">
@@ -99,8 +94,8 @@ export default function EventDetailModal({ event, onClose }: Props) {
             <span className="text-xs px-2 py-0.5 border border-[rgba(30,29,26,0.15)] text-[#6E6A63] rounded-[2px]">
               {event.is_free ? '免費參加' : '付費活動'}
             </span>
-            {event.region && (
-              <span className="text-xs text-[#6E6A63]">{event.region}</span>
+            {displayRegion(event.region) && (
+              <span className="text-xs text-[#6E6A63]">{displayRegion(event.region)}</span>
             )}
           </div>
           <h2 className="font-serif font-bold text-2xl text-[#1E1D1A] leading-snug">
@@ -110,7 +105,7 @@ export default function EventDetailModal({ event, onClose }: Props) {
 
         {/* 完整介紹 */}
         <div>
-          <h3 className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase mb-3">
+          <h3 className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] mb-3">
             活動介紹
           </h3>
           <p className="text-[15px] text-[#1E1D1A]/90 leading-relaxed whitespace-pre-wrap">
@@ -145,7 +140,7 @@ export default function EventDetailModal({ event, onClose }: Props) {
 
         {/* 地點（暫時隱藏內嵌地圖，保留元件） */}
         <div className="pt-2 border-t border-[rgba(30,29,26,0.10)]">
-          <h3 className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase mb-2">
+          <h3 className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] mb-2">
             活動場地
           </h3>
           <div className="flex items-center gap-2 mb-1 text-[15px] text-[#1E1D1A]">
@@ -183,7 +178,7 @@ export default function EventDetailModal({ event, onClose }: Props) {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-[rgba(30,29,26,0.10)] bg-[#FAF8F4] shrink-0">
-            <span className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63] uppercase">
+            <span className="font-editorial-mono text-[11px] tracking-[0.18em] text-[#6E6A63]">
               活動詳情
             </span>
             <button

@@ -1,7 +1,7 @@
 {
   "name": "CultureRoute 臺東藝文",
   "short_name": "CultureRoute",
-  "description": "聚合台東在地藝文、節慶與展覽，為你策展專屬的台東文化路徑。",
+  "description": "臺東藝文活動收集平台：展覽、演出、講座與工作坊，主辦方可免費刊登。",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

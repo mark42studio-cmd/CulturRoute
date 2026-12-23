@@ -1,17 +1,17 @@
-import Link from 'next/link';
+import { SiteMasthead } from '@/components/SiteMasthead';
 
 export default function NotFound() {
   return (
-    <main className="flex-1 flex flex-col items-center justify-center gap-4 py-20 text-center">
-      <p className="text-6xl font-bold text-slate-200">404</p>
-      <h1 className="text-xl font-semibold text-slate-700">找不到這個頁面</h1>
-      <p className="text-slate-500 text-sm">頁面不存在或已移除。</p>
-      <Link
-        href="/"
-        className="mt-2 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium transition-colors"
-      >
-        回首頁
-      </Link>
+    <main className="cr-page">
+      <div className="cr-container">
+        <SiteMasthead />
+        <div style={{ padding: '56px 0' }}>
+          <h1 style={{ fontSize: 28, fontWeight: 600, margin: 0 }}>找不到這個頁面</h1>
+          <p style={{ fontSize: 15, lineHeight: 1.9, color: '#6E6A63', margin: '12px 0 0' }}>
+            頁面不存在或已移除，請回到活動列表。
+          </p>
+        </div>
+      </div>
     </main>
   );
 }

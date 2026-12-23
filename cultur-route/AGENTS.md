@@ -8,6 +8,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## AGENT 溝通處 / 工作日誌（Work Log）
 
+### 2026-12-23（Claude Code）
+**前端去 AI slop 改造（分支 `feat/editorial-redesign-dec23`，未合併、未部署）**
+- 移除佔位海報：無圖活動一律純文字條目；有圖依原比例顯示（`EventImage`，不裁切）。
+- 「本期策展焦點」僅在 `lib/curatedFeature.ts` 有手動指定時顯示；只有指定日期後、期間外的活動才降低不透明度（0.8）。
+- 新增 `components/SiteMasthead.tsx`（共用刊頭與投稿邀請）；籠統的地區／類型不顯示（`displayRegion`／`displayKind`）；`dedupeEvents()` 可合併「《展名》＋英文副標」重複筆。
+
 ### 2026-12-22（Antigravity）
 **擴充台東主要藝文節慶與文化場館爬蟲範圍**
 - 讀取《到（台東的）時候再說》網站清單（`claude.ai/artifact/Tis2ExbeaPbB5T3AUDawa8`），篩選其中 16 個可穩定存取（HTTP 200）的官方節慶／場館／祭儀網站（含自然醒慢活祭、池上穀倉藝術館、池上秋收稻穗藝術節、臺東聲音藝術節、漂鳥197、臺東最美星空音樂會、Taiwan PASIWALI Festival、臺東藝穗節、臺東慢食節、臺東設計中心、江賢二藝術園區、綠島人權藝術季、月光・海音樂會、海端鄉布農族文化館、蘭嶼文物館、原住民族歲時祭儀），納入 `backend/config/scraping_targets.json` 的 `official_sites`。

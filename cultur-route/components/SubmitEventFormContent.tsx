@@ -144,12 +144,9 @@ export default function SubmitEventFormContent({
   if (submitted) {
     return (
       <div className="py-12 text-center border-t border-[rgba(0,0,0,0.08)]">
-        <p className="font-editorial-mono text-xs tracking-[0.2em] text-[#B85035] uppercase mb-2">
-          SUBMISSION RECEIVED
-        </p>
         <h2 className="font-serif text-2xl font-semibold text-[#1E1D1A] mb-3">投稿已送出</h2>
         <p className="text-[#6E6A63] text-[15px] leading-relaxed mb-8">
-          我們會盡快完成審核並刊登。若隔天尚未上架，歡迎來信聯繫：{' '}
+          經確認後就會免費刊登。有任何問題，歡迎來信：{' '}
           <a
             href="mailto:mark42studio@gmail.com"
             className="text-[#B85035] border-b border-[#B85035] pb-0.5 break-all"
@@ -160,7 +157,7 @@ export default function SubmitEventFormContent({
         <button
           type="button"
           onClick={onSuccess}
-          className="min-h-[44px] px-6 bg-[#B85035] hover:bg-[#9e422b] text-[#FAF8F4] text-sm font-medium transition-colors"
+          className="cr-plain-btn"
         >
           {successButtonLabel}
         </button>
@@ -295,7 +292,7 @@ export default function SubmitEventFormContent({
         />
       </Field>
 
-      <Field label="購票連結 (Ticket URL)" error={errors.ticket_url} hint="選填，需為 https:// 開頭，若無售票頁面可略過">
+      <Field label="購票連結" error={errors.ticket_url} hint="選填，需為 https:// 開頭，若無售票頁面可略過">
         <input
           name="ticket_url"
           value={form.ticket_url}
@@ -316,7 +313,9 @@ export default function SubmitEventFormContent({
         />
       </Field>
 
-      <div className={onCancel ? 'flex gap-4 pt-2' : 'pt-2'}>
+      <p className="text-sm text-[#6E6A63] pt-2">送出後經確認即刊登，免費。</p>
+
+      <div className="flex gap-4">
         {onCancel && (
           <button
             type="button"
@@ -329,7 +328,7 @@ export default function SubmitEventFormContent({
         <button
           type="submit"
           disabled={loading}
-          className={`${onCancel ? 'flex-1' : 'w-full'} min-h-[44px] bg-[#B85035] hover:bg-[#9e422b] disabled:opacity-50 text-[#FAF8F4] font-medium py-3 transition-colors text-[15px]`}
+          className={onCancel ? 'cr-plain-btn flex-1' : 'cr-plain-btn w-full sm:w-auto sm:min-w-[200px]'}
         >
           {loading ? '送出中…' : '送出投稿'}
         </button>
@@ -357,7 +356,7 @@ function Field({
           {label}
         </label>
         <span
-          className={`font-editorial-mono text-[11px] ${required ? 'text-[#B85035]' : 'text-[#6E6A63]'}`}
+          className={`text-[11px] ${required ? 'text-[#B85035]' : 'text-[#6E6A63]'}`}
         >
           {required ? '必填' : '選填'}
         </span>

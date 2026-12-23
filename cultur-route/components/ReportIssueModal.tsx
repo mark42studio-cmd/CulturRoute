@@ -93,20 +93,20 @@ export default function ReportIssueModal() {
 
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-[#1E1D1A]/50"
           onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+          <div className="bg-[#FAF8F4] border border-[rgba(30,29,26,0.15)] rounded-[2px] w-full max-w-md max-h-[90vh] overflow-y-auto">
 
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-gray-100">
+            <div className="flex items-center justify-between p-6 border-b border-[rgba(0,0,0,0.08)]">
               <div>
-                <h2 className="font-bold text-gray-800 text-lg">活動報修</h2>
-                <p className="text-xs text-gray-400 mt-0.5">告訴我們哪裡有問題，我們會盡快修正</p>
+                <h2 className="font-semibold text-[#1E1D1A] text-lg">資料勘誤回報</h2>
+                <p className="text-xs text-[#6E6A63] mt-0.5">告訴我們哪裡有問題，我們會盡快修正</p>
               </div>
               <button
                 onClick={handleClose}
-                className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 transition-colors"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#6E6A63] hover:text-[#1E1D1A] transition-colors"
               >
                 <X size={18} />
               </button>
@@ -115,24 +115,23 @@ export default function ReportIssueModal() {
             {/* Success State */}
             {submitted ? (
               <div className="flex flex-col items-center justify-center py-14 px-6 text-center">
-                <div className="text-5xl mb-4">✅</div>
-                <p className="font-bold text-gray-800 text-lg">感謝您的回報！</p>
-                <p className="text-sm text-gray-500 mt-1">我們收到了，會盡快處理</p>
+                <p className="font-semibold text-[#1E1D1A] text-lg">感謝您的回報</p>
+                <p className="text-sm text-[#6E6A63] mt-1">我們收到了，會盡快處理</p>
               </div>
             ) : (
 
               /* Form */
               <form onSubmit={handleSubmit} className="p-6 space-y-5">
                 {errors._global && (
-                  <div className="bg-red-50 border border-red-200 text-red-600 rounded-lg px-4 py-3 text-sm">
+                  <div className="border border-[#B85035] text-[#B85035] rounded-[2px] px-4 py-3 text-sm">
                     {errors._global}
                   </div>
                 )}
 
                 <div className="space-y-1.5">
-                  <label className="block text-sm font-semibold text-slate-700">
+                  <label className="block text-sm font-semibold text-[#1E1D1A]">
                     聯絡信箱
-                    <span className="text-xs font-normal text-gray-400 ml-1">（選填，方便我們回覆您）</span>
+                    <span className="text-xs font-normal text-[#6E6A63] ml-1">（選填，方便我們回覆您）</span>
                   </label>
                   <input
                     type="email"
@@ -140,14 +139,14 @@ export default function ReportIssueModal() {
                     value={form.contact_email}
                     onChange={handleChange}
                     placeholder="your@email.com"
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-slate-800 text-sm outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent transition-colors"
+                    className="w-full rounded-[2px] border border-[rgba(0,0,0,0.16)] bg-transparent px-4 py-2.5 text-[#1E1D1A] text-sm outline-none focus:border-[#B85035] transition-colors"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-sm font-semibold text-slate-700">
+                  <label className="block text-sm font-semibold text-[#1E1D1A]">
                     有問題的活動名稱
-                    <span className="text-xs font-normal text-gray-400 ml-1">（選填）</span>
+                    <span className="text-xs font-normal text-[#6E6A63] ml-1">（選填）</span>
                   </label>
                   <input
                     type="text"
@@ -155,14 +154,14 @@ export default function ReportIssueModal() {
                     value={form.event_name}
                     onChange={handleChange}
                     placeholder="例：2026 臺東藝穗節"
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-slate-800 text-sm outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent transition-colors"
+                    className="w-full rounded-[2px] border border-[rgba(0,0,0,0.16)] bg-transparent px-4 py-2.5 text-[#1E1D1A] text-sm outline-none focus:border-[#B85035] transition-colors"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-sm font-semibold text-slate-700">
+                  <label className="block text-sm font-semibold text-[#1E1D1A]">
                     問題描述
-                    <span className="text-orange-500 ml-0.5">*</span>
+                    <span className="text-[#B85035] ml-0.5">*</span>
                   </label>
                   <textarea
                     name="description"
@@ -171,14 +170,14 @@ export default function ReportIssueModal() {
                     rows={4}
                     placeholder="例：活動時間標示錯誤、地點與實際不符、活動已取消但仍顯示…"
                     className={[
-                      'w-full rounded-lg border px-4 py-2.5 text-slate-800 text-sm outline-none transition-colors focus:ring-2 focus:ring-orange-400 focus:border-transparent',
+                      'w-full rounded-[2px] border px-4 py-2.5 text-[#1E1D1A] text-sm outline-none transition-colors focus:border-[#B85035]',
                       errors.description
-                        ? 'border-red-400 bg-red-50'
-                        : 'border-slate-200 bg-slate-50',
+                        ? 'border-[#B85035]'
+                        : 'border-[rgba(0,0,0,0.16)]',
                     ].join(' ')}
                   />
                   {errors.description && (
-                    <p className="text-xs text-red-500">{errors.description}</p>
+                    <p className="text-xs text-[#B85035]">{errors.description}</p>
                   )}
                 </div>
 
@@ -186,14 +185,14 @@ export default function ReportIssueModal() {
                   <button
                     type="button"
                     onClick={handleClose}
-                    className="flex-1 py-2.5 border border-gray-200 rounded-xl font-semibold text-sm text-gray-500 hover:bg-gray-50 transition-colors"
+                    className="flex-1 min-h-[44px] border border-[rgba(0,0,0,0.18)] text-sm text-[#6E6A63] hover:text-[#1E1D1A] transition-colors"
                   >
                     取消
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="flex-1 py-2.5 bg-amber-700 hover:bg-amber-800 disabled:bg-amber-300 text-white font-semibold rounded-xl text-sm transition-colors"
+                    className="cr-plain-btn flex-1"
                   >
                     {loading ? '送出中…' : '送出報修'}
                   </button>

@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 export const EDITORIAL_TOKENS = {
   bg: '#FAF8F4',
@@ -32,134 +32,55 @@ export function StatusDot({ on }: { on: boolean }) {
 }
 
 /**
- * 3:4 活動縮圖／海報
- * - 有合法 imageUrl 時直接滿版裁切顯示（無白框、無陰影）
- * - 無圖或載入失敗時自動降級為純文字極簡展覽海報
+ * 活動圖片：依原比例完整顯示，不裁切、不放大。
+ * 沒有圖或載入失敗時不放任何佔位圖，由呼叫端改用純文字版面。
  */
-export function EventPoster({
-  no,
-  shortTitle,
-  dates,
-  imageUrl,
-  size = 'thumb',
+export function EventImage({
+  src,
+  alt,
+  maxHeight,
+  onError,
 }: {
-  no: string;
-  shortTitle: string;
-  dates: string;
-  imageUrl?: string | null;
-  size?: 'hero' | 'thumb';
+  src: string;
+  alt: string;
+  maxHeight: number;
+  onError: () => void;
 }) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const isThumb = size === 'thumb';
+  const ref = useRef<HTMLImageElement>(null);
 
+  // SSR 頁面的圖片可能在 hydration 前就載入失敗，掛載後補檢查一次
   useEffect(() => {
-    setImgFailed(false);
-  }, [imageUrl]);
-
-  if (imageUrl && !imgFailed) {
-    return (
-      <div
-        style={{
-          aspectRatio: '3 / 4',
-          width: '100%',
-          background: EDITORIAL_TOKENS.posterBg,
-          overflow: 'hidden',
-        }}
-      >
-        <img
-          src={imageUrl}
-          alt={shortTitle}
-          loading="lazy"
-          onError={() => setImgFailed(true)}
-          onLoad={(e) => {
-            if (e.currentTarget.naturalWidth === 0) setImgFailed(true);
-          }}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            display: 'block',
-          }}
-        />
-      </div>
-    );
-  }
+    const img = ref.current;
+    if (img?.complete && img.naturalWidth === 0) onError();
+  }, [src, onError]);
 
   return (
-    <div
-      style={{
-        aspectRatio: '3 / 4',
-        width: '100%',
-        background: EDITORIAL_TOKENS.posterBg,
-        color: EDITORIAL_TOKENS.ink,
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        padding: isThumb ? '10px 9px' : '20px 18px',
-        overflow: 'hidden',
-        fontFamily: EDITORIAL_TOKENS.serif,
-        boxSizing: 'border-box',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          fontFamily: EDITORIAL_TOKENS.mono,
-          fontSize: isThumb ? 8 : 10,
-          letterSpacing: isThumb ? 0.6 : 1.5,
-          opacity: 0.72,
-        }}
-      >
-        <span>{isThumb ? 'ROUTE' : 'CULTURE ROUTE'}</span>
-        <span>{no}</span>
-      </div>
-
-      <div
-        style={{
-          fontSize: isThumb ? 15 : 28,
-          lineHeight: isThumb ? 1.35 : 1.25,
-          fontWeight: 600,
-          letterSpacing: isThumb ? 0.5 : 1.5,
-          writingMode: isThumb ? 'horizontal-tb' : 'vertical-rl',
-          alignSelf: isThumb ? 'flex-start' : 'center',
-          maxHeight: isThumb ? 'none' : '62%',
-          wordBreak: 'break-word',
-          overflow: 'hidden',
-        }}
-      >
-        {shortTitle}
-      </div>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 6 }}>
-        <span style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: isThumb ? 8 : 10, letterSpacing: 0.4 }}>
-          {dates.replace('站上寫 ', '')}
-        </span>
-        <span
-          style={{
-            width: isThumb ? 12 : 22,
-            height: 1,
-            background: EDITORIAL_TOKENS.accent,
-            display: 'inline-block',
-            marginBottom: 4,
-            flexShrink: 0,
-          }}
-        />
-      </div>
-    </div>
+    <img
+      ref={ref}
+      src={src}
+      alt={alt}
+      loading="lazy"
+      onError={onError}
+      style={{ display: 'block', maxWidth: '100%', maxHeight, width: 'auto', height: 'auto' }}
+    />
   );
 }
 
-/** 單筆活動列（無外框、1px 上細線、左小直圖＋右文字） */
+/** 記錄「哪個網址載入失敗」，網址換了就自動重試 */
+export function useUsableImage(url?: string | null) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const onError = useCallback(() => setFailedUrl(url ?? null), [url]);
+  return { src: url && url !== failedUrl ? url : null, onError };
+}
+
+/** 單筆活動：有圖以圖為主，無圖就是純文字條目（1px 上細線，無外框） */
 export function EditorialEventItem({
   event,
-  indexNo,
-  inStay,
+  highlight,
+  dimmed = false,
   statusLabel,
   isOpen,
-  isSaved,
   onToggleOpen,
-  onToggleSave,
   onMouseEnter,
   onMouseLeave,
   detailNode,
@@ -167,131 +88,117 @@ export function EditorialEventItem({
   event: {
     id: string;
     title: string;
-    shortTitle: string;
+    venue: string;
     region: string;
     kind: string;
     dates: string;
     line: string;
     imageUrl?: string | null;
   };
-  indexNo: string;
-  inStay: boolean;
+  /** 狀態圓點亮起（進行中／期間內） */
+  highlight: boolean;
+  /** 僅在使用者指定日期且活動不在期間內時降低視覺強度 */
+  dimmed?: boolean;
   statusLabel: string;
   isOpen: boolean;
-  isSaved: boolean;
+  isSaved?: boolean;
   onToggleOpen: () => void;
-  onToggleSave: () => void;
+  onToggleSave?: () => void;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
   detailNode?: React.ReactNode;
 }) {
+  const image = useUsableImage(event.imageUrl);
+  const meta = [event.region, event.kind].filter(Boolean).join('　／　');
+
   return (
     <article
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       style={{
         borderTop: `1px solid ${EDITORIAL_TOKENS.hair}`,
-        padding: '28px 0',
-        opacity: inStay ? 1 : 0.58,
+        padding: '32px 0',
+        opacity: dimmed ? 0.8 : 1,
+        minWidth: 0,
       }}
     >
-      <div className="cr-card-row">
-        <button type="button" className="cr-btn" onClick={onToggleOpen} aria-label={event.title}>
-          <EventPoster
-            no={indexNo}
-            shortTitle={event.shortTitle}
-            dates={event.dates}
-            imageUrl={event.imageUrl}
-            size="thumb"
-          />
+      {image.src && (
+        <button type="button" className="cr-btn" onClick={onToggleOpen} aria-label={event.title} style={{ display: 'block', marginBottom: 18 }}>
+          <EventImage src={image.src} alt={event.title} maxHeight={440} onError={image.onError} />
         </button>
+      )}
 
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: 12,
-              fontSize: 12,
-              color: EDITORIAL_TOKENS.sub,
-              letterSpacing: 1,
-            }}
-          >
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {event.region}　／　{event.kind}
-            </span>
-            <span
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                color: inStay ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.sub,
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-              }}
-            >
-              <StatusDot on={inStay} />
-              {statusLabel}
-            </span>
-          </div>
-
-          <button type="button" className="cr-btn" onClick={onToggleOpen} style={{ display: 'block', marginTop: 10 }}>
-            <h3
-              style={{
-                fontFamily: EDITORIAL_TOKENS.serif,
-                fontSize: 21,
-                lineHeight: 1.5,
-                fontWeight: 600,
-                margin: 0,
-                color: EDITORIAL_TOKENS.ink,
-              }}
-            >
-              {event.title}
-            </h3>
-          </button>
-
-          <div style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: 13, color: EDITORIAL_TOKENS.sub, marginTop: 8 }}>
-            {event.dates}
-          </div>
-
-          <p style={{ fontSize: 15, lineHeight: 1.8, color: EDITORIAL_TOKENS.sub, margin: '8px 0 0' }}>
-            {event.line}
-          </p>
-
-          <div style={{ display: 'flex', gap: 20, marginTop: 14, fontSize: 13 }}>
-            <button
-              type="button"
-              className="cr-btn"
-              onClick={onToggleOpen}
-              style={{
-                color: EDITORIAL_TOKENS.ink,
-                borderBottom: `1px solid ${EDITORIAL_TOKENS.hair}`,
-                paddingBottom: 2,
-                minHeight: 44,
-                display: 'inline-flex',
-                alignItems: 'center',
-              }}
-            >
-              {isOpen ? '收合' : '閱讀詳情'}
-            </button>
-            {/* 暫時隱藏收藏按鈕（保留邏輯）
-            <button
-              type="button"
-              className="cr-btn"
-              onClick={onToggleSave}
-              style={{
-                color: isSaved ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.sub,
-                minHeight: 44,
-                display: 'inline-flex',
-                alignItems: 'center',
-              }}
-            >
-              {isSaved ? '✓ 已收藏' : '＋ 收藏'}
-            </button>
-            */}
-          </div>
-        </div>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          gap: '4px 12px',
+          fontSize: 12,
+          color: EDITORIAL_TOKENS.sub,
+          letterSpacing: 1,
+        }}
+      >
+        <span>{meta}</span>
+        <span
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            marginLeft: meta ? 'auto' : 0,
+            color: highlight ? EDITORIAL_TOKENS.accent : EDITORIAL_TOKENS.sub,
+          }}
+        >
+          <StatusDot on={highlight} />
+          {statusLabel}
+        </span>
       </div>
+
+      <button type="button" className="cr-btn" onClick={onToggleOpen} style={{ display: 'block', marginTop: 10 }}>
+        <h3
+          style={{
+            fontFamily: EDITORIAL_TOKENS.serif,
+            fontSize: 21,
+            lineHeight: 1.5,
+            fontWeight: 600,
+            margin: 0,
+            color: EDITORIAL_TOKENS.ink,
+          }}
+        >
+          {event.title}
+        </h3>
+      </button>
+
+      <div style={{ fontFamily: EDITORIAL_TOKENS.mono, fontSize: 13, color: EDITORIAL_TOKENS.sub, marginTop: 10 }}>
+        {event.dates}
+      </div>
+      <div style={{ fontSize: 14, color: EDITORIAL_TOKENS.ink, marginTop: 4 }}>{event.venue}</div>
+
+      {event.line && (
+        <p style={{ fontSize: 14, lineHeight: 1.85, color: EDITORIAL_TOKENS.sub, margin: '10px 0 0' }}>
+          {event.line}
+        </p>
+      )}
+
+      {/* 收藏按鈕暫時隱藏（isSaved／onToggleSave 介面保留） */}
+      <button
+        type="button"
+        className="cr-btn"
+        onClick={onToggleOpen}
+        style={{
+          marginTop: 8,
+          fontSize: 13,
+          color: EDITORIAL_TOKENS.ink,
+          minHeight: 44,
+          display: 'inline-flex',
+          alignItems: 'center',
+          textDecoration: 'underline',
+          textUnderlineOffset: 6,
+          textDecorationColor: 'rgba(0, 0, 0, 0.2)',
+        }}
+      >
+        {isOpen ? '收合' : '閱讀詳情'}
+      </button>
 
       {isOpen && detailNode && <div className="cr-detail-grid">{detailNode}</div>}
     </article>

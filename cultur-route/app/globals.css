@@ -32,8 +32,95 @@
   color: #6E6A63;
   gap: 16px;
 }
+.cr-nav-brand {
+  font-weight: 500;
+  color: #1E1D1A;
+  letter-spacing: 0.06em;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.cr-nav-links {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+}
+.cr-nav-link {
+  color: #1E1D1A;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+/* 投稿入口按鈕：陶紅方角，無陰影漸層 */
+.cr-submit-btn,
+.cr-plain-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #B85035;
+  border-radius: 0;
+  background: transparent;
+  color: #B85035;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cr-submit-btn.is-solid {
+  background: #B85035;
+  color: #FAF8F4;
+}
+.cr-submit-btn:hover,
+.cr-plain-btn:hover {
+  background: #B85035;
+  color: #FAF8F4;
+}
+.cr-submit-btn.is-solid:hover {
+  background: #9E422B;
+}
+.cr-plain-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.cr-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+}
+.cr-invite p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.85;
+  max-width: 34em;
+}
 .cr-hero {
-  padding: 64px 0 40px;
+  padding: 56px 0 40px;
+}
+.cr-hero-lead {
+  font-size: 17px;
+  line-height: 1.9;
+  color: #6E6A63;
+  margin: 18px 0 0;
+  max-width: 30em;
+}
+.cr-hero .cr-invite {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+.cr-filter-toggle {
+  display: none;
+}
+.cr-filter-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  align-items: center;
 }
 .cr-hero-title {
   font-family: var(--font-noto-serif-tc), "Noto Serif TC", "Source Han Serif TC", "Songti TC", Georgia, serif;
@@ -53,13 +140,8 @@
 }
 .cr-catalog {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   column-gap: 56px;
-}
-.cr-card-row {
-  display: grid;
-  grid-template-columns: 112px 1fr;
-  gap: 24px;
   align-items: start;
 }
 .cr-detail-grid {
@@ -82,19 +164,24 @@
 }
 @media (max-width: 768px) {
   .cr-container { padding: 0 20px; }
-  .cr-hero { padding: 36px 0 28px; }
-  .cr-hero-title { font-size: 40px; }
+  .cr-nav { padding: 14px 0 12px; gap: 12px; }
+  .cr-nav-explore { display: none; }
+  .cr-nav .cr-submit-btn { padding: 0 12px; font-size: 13px; letter-spacing: 0; }
+  .cr-hero { padding: 20px 0 18px; }
+  .cr-hero-title { font-size: 32px; margin-top: 0; }
+  .cr-hero-lead { font-size: 14px; line-height: 1.8; margin-top: 8px; }
+  .cr-hero .cr-invite { margin-top: 14px; padding-top: 14px; gap: 10px; }
+  .cr-hero .cr-invite p { font-size: 13px; line-height: 1.8; }
+  .cr-filter-toggle { display: inline-flex; }
+  .cr-filter-more { display: none; }
+  .cr-filter-more.is-open { display: flex; }
   .cr-feature {
     grid-template-columns: 1fr;
     gap: 24px;
     padding: 32px 0;
   }
   .cr-catalog {
-    grid-template-columns: 1fr;
-  }
-  .cr-card-row {
-    grid-template-columns: 88px 1fr;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
   }
   .cr-detail-grid {
     grid-template-columns: 1fr;
@@ -117,11 +204,14 @@
 }
 .cr-detail-hero {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 52px;
   padding: 48px 0 44px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   align-items: start;
+}
+.cr-detail-hero.has-image {
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
 }
 .cr-detail-body {
   display: grid;
@@ -136,13 +226,11 @@
 }
 @media (max-width: 768px) {
   .cr-detail-wrap { padding: 0 20px; }
-  .cr-detail-hero {
-    grid-template-columns: 1fr;
+  .cr-detail-hero,
+  .cr-detail-hero.has-image {
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     padding: 28px 0 32px;
-  }
-  .cr-detail-poster-box {
-    max-width: 220px;
   }
   .cr-detail-body {
     grid-template-columns: 1fr;

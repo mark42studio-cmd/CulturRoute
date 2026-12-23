@@ -31,7 +31,7 @@ function formatLabel(from?: Date, to?: Date): string {
 // Defined outside component to avoid reference identity churn on every render
 function RangeDayButton({ modifiers, ...props }: DayButtonProps) {
   const base =
-    'w-9 h-9 flex items-center justify-center rounded-full text-sm transition-colors focus:outline-none';
+    'w-9 h-9 flex items-center justify-center rounded-[2px] text-sm transition-colors focus:outline-none';
   let extra: string;
 
   if (modifiers.range_start || modifiers.range_end || modifiers.selected) {
@@ -164,7 +164,7 @@ export default function DateRangePicker({ startDate, endDate, onSelect }: Props)
             disabled={{ before: new Date() }}
             components={{ DayButton: RangeDayButton }}
             classNames={{
-              root: 'bg-[#FAF8F4] p-5 rounded-[2px] shadow-lg border border-[rgba(30,29,26,0.15)] font-sans select-none',
+              root: 'bg-[#FAF8F4] p-5 rounded-[2px] border border-[rgba(30,29,26,0.15)] font-sans select-none',
               months: 'flex',
               month: '',
               month_caption: 'flex items-center justify-between mb-4',

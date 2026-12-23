@@ -130,6 +130,26 @@ function scoreEventCompleteness(ev: Event): number {
   );
 }
 
+/**
+ * 同起訖日、且其中一筆只是「《展名》＋英文副標」、另一筆標題也含該展名時視為同一檔。
+ * 例：「臺東，組隊中 TTDC CALLING」與「展開你在臺東的設計冒險！《臺東，組隊中》全新開展」。
+ * 條件刻意保守：同一系列的不同場次（另有中文副標）不會被合併。
+ */
+function isSameNamedExhibition(a: Event, b: Event): boolean {
+  if (dateOnlyTaipei(a.start_time) !== dateOnlyTaipei(b.start_time)) return false;
+  const endOf = (e: Event) => e.end_date ?? (e.end_time ? dateOnlyTaipei(e.end_time) : '');
+  if (!endOf(a) || endOf(a) !== endOf(b)) return false;
+
+  const coversName = (quoted: Event, plain: Event) =>
+    Array.from(quoted.title.matchAll(/《([^》]+)》/g)).some(([, name]) => {
+      const core = normalizeEventTitle(name);
+      const other = normalizeEventTitle(plain.title);
+      return core.length >= 4 && other.includes(core) && !/[\u4e00-\u9fff]/.test(other.replace(core, ''));
+    });
+
+  return coversName(a, b) || coversName(b, a);
+}
+
 /** 前端防呆去重：同日或展覽子字串重複時，保留資訊較完整者 */
 export const dedupeEvents = (events: Event[]): Event[] => {
   const kept: Event[] = [];
@@ -144,7 +164,7 @@ export const dedupeEvents = (events: Event[]): Event[] => {
       if (Math.min(norm.length, prevNorm.length) >= 10 && (norm.includes(prevNorm) || prevNorm.includes(norm))) {
         return true;
       }
-      return false;
+      return isSameNamedExhibition(ev, prev);
     });
 
     if (dupIdx === -1) {
@@ -255,4 +275,24 @@ export function parseSubmissionComments(raw?: string | null): {
     communityNote: extract(COMMUNITY_NOTE_TAG),
     comments: extract(OTHER_COMMENTS_TAG),
   };
+}
+
+/** 地區只寫「臺東」等於沒有資訊，不顯示 */
+export function displayRegion(region?: string | null): string {
+  const r = region?.trim() ?? '';
+  return /^[臺台]東(縣)?$/.test(r) ? '' : r;
+}
+
+/** 類型顯示：略過籠統的「藝文活動／其他」，改由標籤推斷；推不出來就不顯示 */
+export function displayKind(event: Pick<Event, 'category' | 'vibe_tags'>): string {
+  const category = event.category?.trim() ?? '';
+  if (category && category !== '藝文活動' && category !== '其他') return category;
+  return ['展覽', '講座', '工作坊'].find(k => event.vibe_tags?.some(t => t.includes(k))) ?? '';
+}
+
+/** 目錄摘要只取第一句（過長再截短），不改寫原文 */
+export function firstSentence(text: string, max = 60): string {
+  const line = text.trim().split('\n')[0] ?? '';
+  const sentence = line.match(/^.*?[。！？!?]/)?.[0] ?? line;
+  return sentence.length > max ? `${sentence.slice(0, max)}…` : sentence;
 }
