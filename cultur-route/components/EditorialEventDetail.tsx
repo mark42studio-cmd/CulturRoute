@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { EDITORIAL_TOKENS, EventImage, useUsableImage } from '@/components/EventCard';
-import { SiteMasthead, SubmitInvite } from '@/components/SiteMasthead';
+import { EditorialInterlude, SiteMasthead } from '@/components/SiteMasthead';
 
 export function EditorialEventDetail({
   event,
@@ -151,7 +151,7 @@ export function EditorialEventDetail({
                 style={{
                   margin: '32px 0 0',
                   padding: '2px 0 2px 20px',
-                  borderLeft: `2px solid ${EDITORIAL_TOKENS.accent}`,
+                  borderLeft: `2px solid ${EDITORIAL_TOKENS.teal}`,
                 }}
               >
                 {event.creatorStory && (
@@ -161,7 +161,7 @@ export function EditorialEventDetail({
                         fontFamily: EDITORIAL_TOKENS.serif,
                         fontSize: 13,
                         fontWeight: 600,
-                        color: EDITORIAL_TOKENS.accent,
+                        color: EDITORIAL_TOKENS.teal,
                         letterSpacing: 0.6,
                         marginBottom: 6,
                       }}
@@ -189,7 +189,7 @@ export function EditorialEventDetail({
                         fontFamily: EDITORIAL_TOKENS.serif,
                         fontSize: 13,
                         fontWeight: 600,
-                        color: EDITORIAL_TOKENS.accent,
+                        color: EDITORIAL_TOKENS.teal,
                         letterSpacing: 0.6,
                         marginBottom: 6,
                       }}
@@ -250,8 +250,8 @@ export function EditorialEventDetail({
         </section>
 
         {/* 頁尾：投稿入口（與首頁同一套） */}
-        <footer style={{ marginTop: 16, paddingTop: 28, borderTop: `1px solid ${EDITORIAL_TOKENS.hair}` }}>
-          <SubmitInvite lead="沒看到你的活動？在臺東辦展覽、演出、講座或工作坊，不限官方或民間主辦，都可以免費刊登。" />
+        <footer style={{ marginTop: 16, paddingTop: 28, borderTop: `1px solid ${EDITORIAL_TOKENS.gridline}` }}>
+          <EditorialInterlude lead="沒看到你的活動？在臺東辦展覽、演出、講座或工作坊，不限官方或民間主辦，都可以免費刊登。" />
         </footer>
       </div>
     </div>

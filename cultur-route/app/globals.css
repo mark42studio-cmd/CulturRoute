@@ -1,157 +1,341 @@
 @import "tailwindcss";
 
 :root {
-  --background: #FAF8F4;
-  --surface: #EFEAE1;
-  --foreground: #1E1D1A;
-  --muted: #6E6A63;
-  --accent: #B85035;
-  --hairline: rgba(0, 0, 0, 0.08);
+  --background: #F5F2EB;
+  --surface: #EAE5DC;
+  --foreground: #161614;
+  --muted: #5A5852;
+  --gridline: #D8D3C8;
+  --teal: #1E4D5C;
+  --stamp: #C84B31;
 }
 
-/* ── 版本 1｜獨立藝文刊物風（Editorial Pocket Magazine）核心佈局 ── */
-.cr-page {
-  background: #FAF8F4;
-  color: #1E1D1A;
+/* ── 臺灣獨立藝文雙週報（Print Zine / Biweekly Newspaper）核心佈局 ── */
+.cr-page,
+.cr-detail-page {
+  position: relative;
+  background: #F5F2EB;
+  color: #161614;
   font-family: var(--font-noto-sans-tc), "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   padding-bottom: 56px;
   min-height: 100vh;
 }
+
+/* 極微弱紙張顆粒紋理 (opacity 0.025) */
+.cr-page::before,
+.cr-detail-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.cr-page > *,
+.cr-detail-page > * {
+  position: relative;
+  z-index: 1;
+}
+
 .cr-container {
   max-width: 1080px;
   margin: 0 auto;
   padding: 0 40px;
 }
-.cr-nav {
+
+/* ── 實體雙週報報頭（上粗 2px、下細 1px 雙線收束） ── */
+.cr-masthead {
+  margin-top: 20px;
+  border-top: 2px solid #161614;
+  border-bottom: 1px solid #161614;
+  padding: 16px 0;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  padding: 26px 0 18px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  font-size: 13px;
-  color: #6E6A63;
+  align-items: center;
   gap: 16px;
 }
-.cr-nav-brand {
-  font-weight: 500;
-  color: #1E1D1A;
-  letter-spacing: 0.06em;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
+
+.cr-masthead-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
-.cr-nav-links {
+
+.cr-masthead-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+}
+
+.cr-masthead-title {
+  font-family: var(--font-noto-serif-tc), "Noto Serif TC", "Source Han Serif TC", "Songti TC", Georgia, serif;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.15;
+  color: #161614;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.cr-masthead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 13px;
+  color: #5A5852;
+  letter-spacing: 0.04em;
+}
+
+.cr-masthead-issue {
+  font-family: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  color: #1E4D5C;
+  font-weight: 500;
+}
+
+.cr-masthead-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 20px;
+  gap: 16px;
+  flex-shrink: 0;
 }
+
 .cr-nav-link {
-  color: #1E1D1A;
+  color: #161614;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  font-size: 14px;
+  text-decoration: none;
 }
-/* 投稿入口按鈕：陶紅方角，無陰影漸層 */
-.cr-submit-btn,
-.cr-plain-btn {
+
+.cr-nav-link:hover {
+  color: #1E4D5C;
+}
+
+/* 朱印橘紅實心印章按鈕（僅用於免費刊登） */
+.cr-stamp-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid #B85035;
-  border-radius: 0;
-  background: transparent;
-  color: #B85035;
+  background: #C84B31;
+  color: #F5F2EB;
+  border: 1px solid #C84B31;
+  border-radius: 2px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.06em;
   white-space: nowrap;
   cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
 }
-.cr-submit-btn.is-solid {
-  background: #B85035;
-  color: #FAF8F4;
+
+.cr-stamp-btn:hover {
+  background: #AD3E27;
+  border-color: #AD3E27;
 }
-.cr-submit-btn:hover,
-.cr-plain-btn:hover {
-  background: #B85035;
-  color: #FAF8F4;
-}
-.cr-submit-btn.is-solid:hover {
-  background: #9E422B;
-}
-.cr-plain-btn:disabled {
-  opacity: 0.5;
+
+.cr-stamp-btn:disabled {
+  opacity: 0.55;
   cursor: wait;
 }
-.cr-invite {
-  display: flex;
-  flex-wrap: wrap;
+
+/* ── 首屏視覺開門（Visual Opener：桌機左 60% 16:10 封面圖 ＋ 右 40% 看點卡） ── */
+.cr-opener {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 28px;
+  padding: 24px 0 28px;
+  border-bottom: 1px solid #161614;
+  align-items: stretch;
+}
+
+.cr-opener-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: #EAE5DC;
+  border: 1px solid #D8D3C8;
+  overflow: hidden;
+}
+
+.cr-opener-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: #161614;
+  color: #F5F2EB;
+  padding: 5px 10px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  display: inline-flex;
   align-items: center;
-  gap: 14px 24px;
+  gap: 8px;
+  z-index: 2;
 }
-.cr-invite p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.85;
-  max-width: 34em;
+
+.cr-opener-caption {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.cr-hero {
-  padding: 56px 0 40px;
+
+.cr-opener-aside {
+  background: #EAE5DC;
+  border: 1px solid #D8D3C8;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
 }
-.cr-hero-lead {
-  font-size: 17px;
-  line-height: 1.9;
-  color: #6E6A63;
-  margin: 18px 0 0;
-  max-width: 30em;
+
+.cr-opener-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
-.cr-hero .cr-invite {
-  margin-top: 28px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
+
+.cr-opener-item {
+  padding: 12px 0;
+  border-top: 1px solid #D8D3C8;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  color: inherit;
 }
+
+.cr-opener-item:first-child {
+  border-top: none;
+  padding-top: 4px;
+}
+
+/* ── 篩選列 ── */
 .cr-filter-toggle {
   display: none;
 }
+
 .cr-filter-more {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 28px;
   align-items: center;
 }
-.cr-hero-title {
-  font-family: var(--font-noto-serif-tc), "Noto Serif TC", "Source Han Serif TC", "Songti TC", Georgia, serif;
-  font-weight: 600;
-  font-size: 64px;
-  line-height: 1.15;
-  margin: 14px 0 0;
-  letter-spacing: 2px;
+
+/* ── 雙週報等高水平條目（解決混排高度參差問題） ── */
+.cr-catalog-list {
+  display: flex;
+  flex-direction: column;
 }
-.cr-feature {
-  display: grid;
-  grid-template-columns: 300px 1fr;
-  gap: 56px;
-  padding: 56px 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  align-items: center;
+
+.cr-row {
+  border-top: 1px solid #D8D3C8;
+  padding: 22px 0;
 }
-.cr-catalog {
+
+.cr-row-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 56px;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
 }
-.cr-detail-grid {
-  margin-top: 22px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
+
+/* 固定 4:3 左側畫框（桌機 180×135 / 手機 112×84） */
+.cr-thumb-box {
+  position: relative;
+  width: 180px;
+  height: 135px;
+  background: #EAE5DC;
+  border: 1px solid #D8D3C8;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* 直式海報美術館裝裱法：同框內 object-contain 居中＋實體陰影 */
+.cr-thumb-box.is-portrait {
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cr-thumb-portrait-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  box-shadow: 0 2px 8px rgba(22, 22, 20, 0.14);
+}
+
+/* 無圖活動：實體票券／日曆撕頁風格日期色塊 */
+.cr-ticket-stub {
+  width: 180px;
+  height: 135px;
+  background: #F5F2EB;
+  border: 1px solid #1E4D5C;
   display: grid;
-  grid-template-columns: 1fr 180px;
+  grid-template-columns: 1fr 34px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.cr-ticket-left {
+  padding: 12px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.cr-ticket-right {
+  border-left: 1px dashed #D8D3C8;
+  background: #EAE5DC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 2px;
+}
+
+.cr-vertical-stamp {
+  writing-mode: vertical-rl;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: #1E4D5C;
+}
+
+/* ── 版面節奏變化：編輯部徵稿小廣告（細虛線報紙分類廣告框） ── */
+.cr-interlude {
+  border: 1px dashed #1E4D5C;
+  background: #EAE5DC;
+  padding: 18px 22px;
+  margin: 4px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.cr-detail-grid {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #D8D3C8;
+  display: grid;
+  grid-template-columns: 1fr 200px;
   gap: 28px;
 }
+
 .cr-btn {
   cursor: pointer;
   border: none;
@@ -162,86 +346,127 @@
   color: inherit;
   text-align: left;
 }
-@media (max-width: 768px) {
-  .cr-container { padding: 0 20px; }
-  .cr-nav { padding: 14px 0 12px; gap: 12px; }
-  .cr-nav-explore { display: none; }
-  .cr-nav .cr-submit-btn { padding: 0 12px; font-size: 13px; letter-spacing: 0; }
-  .cr-hero { padding: 20px 0 18px; }
-  .cr-hero-title { font-size: 32px; margin-top: 0; }
-  .cr-hero-lead { font-size: 14px; line-height: 1.8; margin-top: 8px; }
-  .cr-hero .cr-invite { margin-top: 14px; padding-top: 14px; gap: 10px; }
-  .cr-hero .cr-invite p { font-size: 13px; line-height: 1.8; }
-  .cr-filter-toggle { display: inline-flex; }
-  .cr-filter-more { display: none; }
-  .cr-filter-more.is-open { display: flex; }
-  .cr-feature {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 32px 0;
-  }
-  .cr-catalog {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .cr-detail-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-}
 
-/* ── 單獨活動詳情頁（版本 1｜獨立藝文刊物風）── */
-.cr-detail-page {
-  background: #FAF8F4;
-  color: #1E1D1A;
-  font-family: var(--font-noto-sans-tc), "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-  min-height: 100vh;
-  padding-bottom: 72px;
-}
+/* ── 單獨活動詳情頁 ── */
 .cr-detail-wrap {
   max-width: 980px;
   margin: 0 auto;
   padding: 0 40px;
 }
+
 .cr-detail-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 52px;
-  padding: 48px 0 44px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  gap: 44px;
+  padding: 36px 0 36px;
+  border-bottom: 1px solid #D8D3C8;
   align-items: start;
 }
+
 .cr-detail-hero.has-image {
-  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
 }
+
 .cr-detail-body {
   display: grid;
   grid-template-columns: 1fr 260px;
-  gap: 56px;
-  padding: 44px 0;
+  gap: 48px;
+  padding: 36px 0;
   align-items: start;
 }
+
 .cr-detail-sidebar {
-  border-left: 1px solid rgba(0, 0, 0, 0.08);
+  border-left: 1px solid #D8D3C8;
   padding-left: 28px;
 }
+
 @media (max-width: 768px) {
-  .cr-detail-wrap { padding: 0 20px; }
+  .cr-container,
+  .cr-detail-wrap {
+    padding: 0 18px;
+  }
+  .cr-masthead {
+    margin-top: 12px;
+    padding: 12px 0;
+    gap: 10px;
+  }
+  .cr-masthead-title {
+    font-size: 24px;
+  }
+  .cr-masthead-meta {
+    font-size: 12px;
+  }
+  .cr-nav-explore {
+    display: none;
+  }
+  .cr-stamp-btn {
+    padding: 0 12px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  .cr-opener {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 16px 0 20px;
+  }
+  .cr-opener-aside {
+    padding: 16px;
+    gap: 12px;
+  }
+  .cr-filter-toggle {
+    display: inline-flex;
+  }
+  .cr-filter-more {
+    display: none;
+  }
+  .cr-filter-more.is-open {
+    display: flex;
+  }
+  .cr-row {
+    padding: 16px 0;
+  }
+  .cr-row-main {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .cr-thumb-box,
+  .cr-ticket-stub {
+    width: 112px;
+    height: 84px;
+  }
+  .cr-ticket-stub {
+    grid-template-columns: 1fr 24px;
+  }
+  .cr-ticket-left {
+    padding: 8px 8px 6px;
+  }
+  .cr-vertical-stamp {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+  .cr-interlude {
+    padding: 14px 16px;
+  }
+  .cr-detail-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
   .cr-detail-hero,
   .cr-detail-hero.has-image {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding: 28px 0 32px;
+    gap: 20px;
+    padding: 24px 0 28px;
   }
   .cr-detail-body {
     grid-template-columns: 1fr;
-    gap: 32px;
-    padding: 32px 0;
+    gap: 28px;
+    padding: 28px 0;
   }
   .cr-detail-sidebar {
     border-left: none;
-    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    border-top: 1px solid #D8D3C8;
     padding-left: 0;
-    padding-top: 24px;
+    padding-top: 20px;
   }
 }
 
@@ -262,7 +487,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* 全局標題：獨立藝文刊物明體感 */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-noto-serif-tc), "Noto Serif TC", Georgia, serif;
   letter-spacing: 0.03em;
@@ -273,7 +497,6 @@ h1, h2, h3, h4, h5, h6 {
   font-variant-numeric: tabular-nums;
 }
 
-/* 隱藏水平捲軸但保留順滑滾動 */
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -282,55 +505,54 @@ h1, h2, h3, h4, h5, h6 {
   display: none;
 }
 
-/* ── driver.js 導引覆寫（刊物紙感色系）────────────────────────────────────── */
+/* ── driver.js 導引覆寫（雙週報色系）────────────────────────────────────── */
 .driver-popover {
-  background-color: #FAF8F4 !important;
-  border: 1px solid rgba(30, 29, 26, 0.15) !important;
+  background-color: #F5F2EB !important;
+  border: 1px solid #161614 !important;
   border-radius: 2px !important;
-  box-shadow: 0 8px 24px rgba(30, 29, 26, 0.10) !important;
+  box-shadow: 0 8px 24px rgba(22, 22, 20, 0.10) !important;
   max-width: 320px !important;
 }
 .driver-popover-title {
   font-family: var(--font-noto-serif-tc), "Noto Serif TC", Georgia, serif !important;
-  color: #1E1D1A !important;
+  color: #161614 !important;
   font-size: 15px !important;
   font-weight: 700 !important;
 }
 .driver-popover-description {
-  color: #6E6A63 !important;
+  color: #5A5852 !important;
   font-size: 14px !important;
   line-height: 1.65 !important;
 }
 .driver-popover-progress-text {
-  color: #6E6A63 !important;
+  color: #5A5852 !important;
   font-size: 11px !important;
 }
 .driver-popover-next-btn {
-  background-color: #B85035 !important;
-  border-color: #B85035 !important;
-  color: #FAF8F4 !important;
+  background-color: #1E4D5C !important;
+  border-color: #1E4D5C !important;
+  color: #F5F2EB !important;
   border-radius: 2px !important;
   font-size: 13px !important;
 }
 .driver-popover-next-btn:hover {
-  background-color: #9e422b !important;
+  background-color: #163B47 !important;
 }
 .driver-popover-prev-btn {
   border-radius: 2px !important;
   font-size: 13px !important;
-  color: #1E1D1A !important;
-  border-color: rgba(30, 29, 26, 0.20) !important;
+  color: #161614 !important;
+  border-color: #D8D3C8 !important;
 }
 .driver-popover-close-btn {
-  color: #6E6A63 !important;
+  color: #5A5852 !important;
 }
 .driver-popover-footer {
-  border-top: 1px solid rgba(30, 29, 26, 0.10) !important;
+  border-top: 1px solid #D8D3C8 !important;
   margin-top: 8px !important;
   padding-top: 10px !important;
 }
 
-/* 約束 Google Maps 容器與 iframe，不使用 100vw（有 padding 時會溢出） */
 .gm-style,
 .gm-style iframe {
   max-width: 100% !important;
@@ -341,7 +563,6 @@ canvas {
   box-sizing: border-box !important;
 }
 
-/* 確保全站沒有任何元件可以撐破 100% 視窗 */
 *,
 *::before,
 *::after {

@@ -35,18 +35,18 @@ function RangeDayButton({ modifiers, ...props }: DayButtonProps) {
   let extra: string;
 
   if (modifiers.range_start || modifiers.range_end || modifiers.selected) {
-    extra = 'bg-[#B85035] text-[#FAF8F4] hover:bg-[#9e422b] cursor-pointer';
+    extra = 'bg-[#1E4D5C] text-[#F5F2EB] hover:bg-[#163B47] cursor-pointer';
   } else if (modifiers.range_middle) {
-    extra = 'bg-transparent text-[#1E1D1A] hover:bg-[#F2EFE9] cursor-pointer rounded-none';
+    extra = 'bg-transparent text-[#161614] hover:bg-[#EAE5DC] cursor-pointer rounded-none';
   } else if (modifiers.disabled) {
-    extra = 'text-[#6E6A63]/40 cursor-not-allowed';
+    extra = 'text-[#5A5852]/40 cursor-not-allowed';
   } else if (modifiers.outside) {
-    extra = 'text-[#6E6A63]/40 opacity-50 cursor-pointer';
+    extra = 'text-[#5A5852]/40 opacity-50 cursor-pointer';
   } else if (modifiers.today) {
     extra =
-      'font-bold underline decoration-[#B85035] underline-offset-4 hover:bg-[#F2EFE9] cursor-pointer text-[#1E1D1A]';
+      'font-bold underline decoration-[#C84B31] underline-offset-4 hover:bg-[#EAE5DC] cursor-pointer text-[#161614]';
   } else {
-    extra = 'hover:bg-[#F2EFE9] text-[#1E1D1A] cursor-pointer';
+    extra = 'hover:bg-[#EAE5DC] text-[#161614] cursor-pointer';
   }
 
   return <button {...props} className={`${base} ${extra}`} />;
@@ -135,8 +135,8 @@ export default function DateRangePicker({ startDate, endDate, onSelect }: Props)
     format(range.from, 'yyyy-MM-dd') !== format(range.to, 'yyyy-MM-dd')
   );
 
-  const gradientR = '[background:linear-gradient(to_right,transparent_50%,#F2EFE9_50%)]';
-  const gradientL = '[background:linear-gradient(to_left,transparent_50%,#F2EFE9_50%)]';
+  const gradientR = '[background:linear-gradient(to_right,transparent_50%,#EAE5DC_50%)]';
+  const gradientL = '[background:linear-gradient(to_left,transparent_50%,#EAE5DC_50%)]';
 
   return (
     <div ref={containerRef} className="relative w-full">
@@ -144,10 +144,10 @@ export default function DateRangePicker({ startDate, endDate, onSelect }: Props)
       <button
         type="button"
         onClick={openPicker}
-        className="w-full min-h-[44px] bg-transparent border-b border-[rgba(0,0,0,0.15)] hover:border-[#B85035] px-0 py-2 text-left flex items-center gap-2.5 transition-colors"
+        className="w-full min-h-[44px] bg-transparent border-b border-[#D8D3C8] hover:border-[#1E4D5C] px-0 py-2 text-left flex items-center gap-2.5 transition-colors"
       >
-        <CalendarDays size={15} className="text-[#6E6A63] shrink-0" />
-        <span className={`text-sm font-editorial-mono ${hasSelection ? 'text-[#1E1D1A]' : 'text-[#6E6A63]'}`}>
+        <CalendarDays size={15} className="text-[#5A5852] shrink-0" />
+        <span className={`text-sm font-editorial-mono ${hasSelection ? 'text-[#161614]' : 'text-[#5A5852]'}`}>
           {formatLabel(range?.from, range?.to)}
         </span>
       </button>
@@ -164,26 +164,26 @@ export default function DateRangePicker({ startDate, endDate, onSelect }: Props)
             disabled={{ before: new Date() }}
             components={{ DayButton: RangeDayButton }}
             classNames={{
-              root: 'bg-[#FAF8F4] p-5 rounded-[2px] border border-[rgba(30,29,26,0.15)] font-sans select-none',
+              root: 'bg-[#F5F2EB] p-5 rounded-[2px] border border-[#161614] font-sans select-none',
               months: 'flex',
               month: '',
               month_caption: 'flex items-center justify-between mb-4',
-              caption_label: 'text-sm font-semibold text-[#1E1D1A] tracking-wide',
+              caption_label: 'text-sm font-semibold text-[#161614] tracking-wide',
               nav: 'flex items-center gap-1',
               button_previous:
-                'w-9 h-9 flex items-center justify-center rounded-[2px] hover:bg-[#F2EFE9] text-[#6E6A63] hover:text-[#1E1D1A] transition-colors',
+                'w-9 h-9 flex items-center justify-center rounded-[2px] hover:bg-[#EAE5DC] text-[#5A5852] hover:text-[#161614] transition-colors',
               button_next:
-                'w-9 h-9 flex items-center justify-center rounded-[2px] hover:bg-[#F2EFE9] text-[#6E6A63] hover:text-[#1E1D1A] transition-colors',
+                'w-9 h-9 flex items-center justify-center rounded-[2px] hover:bg-[#EAE5DC] text-[#5A5852] hover:text-[#161614] transition-colors',
               weekdays: 'flex',
               weekday:
-                'w-9 h-8 flex items-center justify-center text-[11px] text-[#6E6A63] font-medium tracking-wider',
+                'w-9 h-8 flex items-center justify-center text-[11px] text-[#5A5852] font-medium tracking-wider',
               weeks: '',
               week: 'flex mt-1',
               day: 'h-9 w-9 relative flex items-center justify-center',
               day_button: '',
               range_start: hasMultiDay ? gradientR : '',
               range_end:   hasMultiDay ? gradientL : '',
-              range_middle: 'bg-[#F2EFE9]',
+              range_middle: 'bg-[#EAE5DC]',
               outside: '',
               disabled: '',
               today: '',

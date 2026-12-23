@@ -20,20 +20,20 @@ function SubmitEventPage() {
         </div>
 
         {/* 刊頭 */}
-        <header style={{ padding: '20px 0 28px', borderBottom: '1px solid rgba(0, 0, 0, 0.08)' }}>
+        <header style={{ padding: '20px 0 28px', borderBottom: '1px solid #D8D3C8' }}>
           <h1
             style={{
               fontFamily: "var(--font-noto-serif-tc), 'Noto Serif TC', Georgia, serif",
               fontSize: 'clamp(28px, 4vw, 40px)',
-              fontWeight: 600,
+              fontWeight: 700,
               lineHeight: 1.25,
               margin: 0,
-              color: '#1E1D1A',
+              color: '#161614',
             }}
           >
             免費刊登你的臺東藝文活動
           </h1>
-          <p style={{ fontSize: 15, color: '#6E6A63', marginTop: 12, lineHeight: 1.8 }}>
+          <p style={{ fontSize: 15, color: '#5A5852', marginTop: 12, lineHeight: 1.8 }}>
             不限官方或民間主辦，臺東的在地空間、獨立創作者與各類藝文活動都歡迎投稿。送出後經確認即刊登，免費。
           </p>
         </header>

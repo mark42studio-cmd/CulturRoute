@@ -86,27 +86,27 @@ export default function ReportIssueModal() {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="cr-btn min-h-[44px] text-sm text-[#6E6A63] hover:text-[#1E1D1A] border-b border-[rgba(0,0,0,0.08)] pb-0.5 transition-colors"
+        className="cr-btn min-h-[44px] text-sm text-[#5A5852] hover:text-[#161614] border-b border-[#D8D3C8] pb-0.5 transition-colors"
       >
         資料勘誤回報
       </button>
 
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-[#1E1D1A]/50"
+          className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-[#161614]/50"
           onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
         >
-          <div className="bg-[#FAF8F4] border border-[rgba(30,29,26,0.15)] rounded-[2px] w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#F5F2EB] border border-[#161614] rounded-[2px] w-full max-w-md max-h-[90vh] overflow-y-auto">
 
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-[rgba(0,0,0,0.08)]">
+            <div className="flex items-center justify-between p-6 border-b border-[#D8D3C8]">
               <div>
-                <h2 className="font-semibold text-[#1E1D1A] text-lg">資料勘誤回報</h2>
-                <p className="text-xs text-[#6E6A63] mt-0.5">告訴我們哪裡有問題，我們會盡快修正</p>
+                <h2 className="font-semibold text-[#161614] text-lg">資料勘誤回報</h2>
+                <p className="text-xs text-[#5A5852] mt-0.5">告訴我們哪裡有問題，我們會盡快修正</p>
               </div>
               <button
                 onClick={handleClose}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#6E6A63] hover:text-[#1E1D1A] transition-colors"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#5A5852] hover:text-[#161614] transition-colors"
               >
                 <X size={18} />
               </button>

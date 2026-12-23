@@ -143,13 +143,13 @@ export default function SubmitEventFormContent({
 
   if (submitted) {
     return (
-      <div className="py-12 text-center border-t border-[rgba(0,0,0,0.08)]">
-        <h2 className="font-serif text-2xl font-semibold text-[#1E1D1A] mb-3">投稿已送出</h2>
-        <p className="text-[#6E6A63] text-[15px] leading-relaxed mb-8">
+      <div className="py-12 text-center border-t border-[#D8D3C8]">
+        <h2 className="font-serif text-2xl font-bold text-[#161614] mb-3">投稿已送出</h2>
+        <p className="text-[#5A5852] text-[15px] leading-relaxed mb-8">
           經確認後就會免費刊登。有任何問題，歡迎來信：{' '}
           <a
             href="mailto:mark42studio@gmail.com"
-            className="text-[#B85035] border-b border-[#B85035] pb-0.5 break-all"
+            className="text-[#1E4D5C] border-b border-[#1E4D5C] pb-0.5 break-all"
           >
             mark42studio@gmail.com
           </a>
@@ -157,7 +157,7 @@ export default function SubmitEventFormContent({
         <button
           type="button"
           onClick={onSuccess}
-          className="cr-plain-btn"
+          className="cr-stamp-btn"
         >
           {successButtonLabel}
         </button>
@@ -168,7 +168,7 @@ export default function SubmitEventFormContent({
   return (
     <form onSubmit={handleSubmit} className="space-y-7">
       {errors._global && (
-        <div className="border border-[#B85035] text-[#B85035] px-4 py-3 text-sm">
+        <div className="border border-[#C84B31] text-[#C84B31] px-4 py-3 text-sm">
           {errors._global}
         </div>
       )}
@@ -210,14 +210,14 @@ export default function SubmitEventFormContent({
                 value={opt.value}
                 checked={form.time_type === opt.value}
                 onChange={handleChange}
-                className="accent-[#B85035] w-4 h-4"
+                className="accent-[#1E4D5C] w-4 h-4"
               />
               {opt.label}
             </label>
           ))}
         </div>
         {form.time_type === '單日活動' && (
-          <p className="text-xs text-[#B85035] mt-1">
+          <p className="text-xs text-[#C84B31] mt-1">
             單日活動請填寫精確起迄時間（如 14:00–17:00）。
           </p>
         )}
@@ -313,14 +313,14 @@ export default function SubmitEventFormContent({
         />
       </Field>
 
-      <p className="text-sm text-[#6E6A63] pt-2">送出後經確認即刊登，免費。</p>
+      <p className="text-sm text-[#5A5852] pt-2">送出後經確認即刊登，免費。</p>
 
       <div className="flex gap-4">
         {onCancel && (
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 min-h-[44px] py-3 border border-[rgba(0,0,0,0.18)] text-sm text-[#6E6A63] hover:text-[#1E1D1A] transition-colors"
+            className="flex-1 min-h-[44px] py-3 border border-[#D8D3C8] text-sm text-[#5A5852] hover:text-[#161614] transition-colors"
           >
             取消
           </button>
@@ -328,7 +328,7 @@ export default function SubmitEventFormContent({
         <button
           type="submit"
           disabled={loading}
-          className={onCancel ? 'cr-plain-btn flex-1' : 'cr-plain-btn w-full sm:w-auto sm:min-w-[200px]'}
+          className={onCancel ? 'cr-stamp-btn flex-1' : 'cr-stamp-btn w-full sm:w-auto sm:min-w-[200px]'}
         >
           {loading ? '送出中…' : '送出投稿'}
         </button>
@@ -339,8 +339,8 @@ export default function SubmitEventFormContent({
 
 function inputClass(error?: string) {
   return [
-    'w-full border-b bg-transparent px-0 py-2.5 text-[#1E1D1A] text-[15px] placeholder:text-[#6E6A63]/50 outline-none transition-colors rounded-none',
-    error ? 'border-[#B85035]' : 'border-[rgba(0,0,0,0.16)] focus:border-[#B85035]',
+    'w-full border-b bg-transparent px-0 py-2.5 text-[#161614] text-[15px] placeholder:text-[#5A5852]/55 outline-none transition-colors rounded-none',
+    error ? 'border-[#C84B31]' : 'border-[#D8D3C8] focus:border-[#1E4D5C]',
   ].join(' ');
 }
 
@@ -352,18 +352,18 @@ function Field({
   return (
     <div className="space-y-1.5 pb-1">
       <div className="flex items-baseline justify-between gap-2">
-        <label className="block text-[15px] font-medium text-[#1E1D1A]">
+        <label className="block text-[15px] font-medium text-[#161614]">
           {label}
         </label>
         <span
-          className={`text-[11px] ${required ? 'text-[#B85035]' : 'text-[#6E6A63]'}`}
+          className={`text-[11px] ${required ? 'text-[#C84B31]' : 'text-[#5A5852]'}`}
         >
           {required ? '必填' : '選填'}
         </span>
       </div>
-      {hint && <p className="text-xs text-[#6E6A63] leading-relaxed">{hint}</p>}
+      {hint && <p className="text-xs text-[#5A5852] leading-relaxed">{hint}</p>}
       {children}
-      {error && <p className="text-xs text-[#B85035]">{error}</p>}
+      {error && <p className="text-xs text-[#C84B31]">{error}</p>}
     </div>
   );
 }

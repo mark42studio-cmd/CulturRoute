@@ -1,7 +1,7 @@
 ﻿import { createClient } from '@supabase/supabase-js';
 import EventBrowser from '@/components/EventBrowser';
 import ReportIssueModal from '@/components/ReportIssueModal';
-import { SiteMasthead, SubmitInvite } from '@/components/SiteMasthead';
+import { EditorialInterlude, SiteMasthead } from '@/components/SiteMasthead';
 // import SubmitEventModal from '@/components/SubmitEventModal';
 import { dateOnlyTaipei, dedupeEvents } from '@/lib/eventUtils';
 import type { Event } from '@/types';
@@ -66,7 +66,7 @@ export default async function Home() {
     });
     return (
       <div className="cr-page">
-        <div className="cr-container" style={{ paddingTop: 64, color: '#B85035' }}>
+        <div className="cr-container" style={{ paddingTop: 64, color: '#C84B31' }}>
           活動資料暫時無法載入（錯誤代碼：{error.code || '連線異常'}）
         </div>
       </div>
@@ -78,33 +78,34 @@ export default async function Home() {
   return (
     <main className="cr-page">
       <div className="cr-container">
-        <SiteMasthead />
-
-        {/* ── Hero 刊頭 ── */}
-        <header id="tour-home-header" className="cr-hero">
-          <h1 className="cr-hero-title">你若來台東</h1>
-          <p className="cr-hero-lead">
-            選一段你停留的日子，我們替你把這段時間在臺東發生的展覽、演出與講座，慢慢整理好。
-          </p>
-          <SubmitInvite
-            lead="在臺東辦展覽、演出、講座或工作坊？不限官方或民間主辦，都可以免費刊登你的活動。"
-            solid
-          />
-        </header>
+        <SiteMasthead asHeading />
 
         <EventBrowser initialEvents={upcoming} archivedEvents={archived} />
 
-        {/* ── 刊尾 ── */}
+        {/* ── 雙週報刊尾 ── */}
         <footer
           style={{
-            marginTop: 56,
+            marginTop: 48,
             paddingTop: 28,
-            borderTop: '1px solid rgba(0, 0, 0, 0.08)',
+            borderTop: '2px solid #161614',
           }}
         >
-          <SubmitInvite lead="沒看到你的活動？不限官方或民間主辦，都可以免費刊登。" />
-          <div id="tour-action-buttons" style={{ marginTop: 20 }}>
+          <EditorialInterlude lead="沒看到你的活動？不限官方或民間主辦，歡迎免費刊登至下一期雙週報。" />
+          <div
+            id="tour-action-buttons"
+            style={{
+              marginTop: 20,
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 12,
+            }}
+          >
             <ReportIssueModal />
+            <span style={{ fontSize: 12, color: '#5A5852', letterSpacing: '0.08em' }}>
+              你若來台東 · 臺東藝文雙週報
+            </span>
           </div>
         </footer>
       </div>
