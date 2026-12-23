@@ -1,15 +1,6 @@
 import Link from 'next/link';
 
-function getIssueLabel(): string {
-  const now = new Date();
-  const taipei = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Taipei' }));
-  const y = taipei.getFullYear();
-  const m = taipei.getMonth() + 1;
-  const season = m >= 3 && m <= 5 ? '春季號' : m >= 6 && m <= 8 ? '夏季號' : m >= 9 && m <= 11 ? '秋季號' : '冬季號';
-  return `${y}.${String(m).padStart(2, '0')} ${season}`;
-}
-
-/** 實體雙週報報頭：上粗 2px、下細 1px，左刊名＋期號，右朱印橘紅印章按鈕 */
+/** 實體刊物報頭：上粗 2px、下細 1px，左刊名＋副標，右朱印橘紅印章按鈕 */
 export function SiteMasthead({
   showSubmit = true,
   asHeading = false,
@@ -17,8 +8,6 @@ export function SiteMasthead({
   showSubmit?: boolean;
   asHeading?: boolean;
 }) {
-  const issueLabel = getIssueLabel();
-
   return (
     <header className="cr-masthead">
       <div className="cr-masthead-inner">
@@ -35,9 +24,9 @@ export function SiteMasthead({
             </Link>
           )}
           <div className="cr-masthead-meta">
-            <span>臺東藝文雙週報</span>
+            <span>臺東藝文佈告欄</span>
             <span aria-hidden="true">·</span>
-            <span className="cr-masthead-issue">{issueLabel}</span>
+            <span className="cr-masthead-issue">開放免費投件</span>
           </div>
         </div>
       </div>

@@ -104,7 +104,7 @@ export default async function Home() {
           >
             <ReportIssueModal />
             <span style={{ fontSize: 12, color: '#5A5852', letterSpacing: '0.08em' }}>
-              你若來台東 · 臺東藝文雙週報
+              你若來台東 · 臺東藝文佈告欄
             </span>
           </div>
         </footer>

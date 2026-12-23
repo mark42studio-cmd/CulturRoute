@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Noto_Sans_TC, Noto_Serif_TC } from "next/font/google";
 import Image from "next/image";
 import { GoogleAnalytics } from '@next/third-parties/google';
+import { Analytics } from '@vercel/analytics/next';
 import { Toaster } from 'sonner';
 import "./globals.css";
 // import BottomNav from '@/components/BottomNav'; // 暫時隱藏我的路線底部導覽列
@@ -115,6 +116,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <GoogleAnalytics gaId="G-09SQ3LJ9GM" />
+        <Analytics />
 
         {children}
 
